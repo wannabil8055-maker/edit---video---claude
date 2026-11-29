@@ -14,7 +14,9 @@
     --silk: cubic-bezier(0.22, 1, 0.36, 1);
   }
   html, body { height: 100%; margin: 0; background: var(--ink); color: var(--ui); overflow: hidden; }
-  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: var(--ink); }
+  #gl, #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #gl { background: var(--ink); }
+  #stage { background: transparent; }
 
   .ui {
     position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -48,7 +50,8 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 
-<canvas id="stage" role="img" aria-label="Wansyeiiraab Couture: the woven emblem, the Arabic signature وَانْشِيرابْ and the subtitle COUTURE"></canvas>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="stage" role="img" aria-label="Wansyeiiraab Couture: the woven emblem in chrome, the Arabic signature وَانْشِيرابْ and the subtitle COUTURE"></canvas>
 
 <p class="ui" id="sourceWrap">
   <span class="lbl" id="sourceLbl">Signature · stand-in typeface</span>
@@ -58,6 +61,8 @@
 <input type="file" id="file" class="sr" accept="image/svg+xml,image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true">
 <div class="drop" id="drop">Release to use your signature</div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/SVGLoader.js"></script>
 <script>
 (() => {
   'use strict';
@@ -75,12 +80,14 @@
 
   /* ---------- timing (seconds) ---------- */
   const TL = {
-    emb0: 0.0, emb1: 2.0,
-    cal0: 0.15, cal1: 1.8, markDelay: 0.2, markDur: 0.55,
-    hair0: 1.7, hair1: 2.45, dis0: 2.35, dis1: 2.85,
-    cou0: 2.05, couStep: 0.06, couDur: 0.75,
-    glint0: 2.8, glint1: 3.6,
-    END: 3.65,
+    // 3D chrome assembly (falls back to a flat stroke reveal if WebGL is unavailable)
+    as0: 0.6, as1: 1.5, asDur: 1.3, cam1: 2.9, flat0: 2.5, flat1: 3.1, xf0: 3.0, xf1: 3.55,
+    emb0: 0.3, emb1: 2.6,
+    cal0: 2.75, cal1: 3.95, markDelay: 0.2, markDur: 0.55,
+    hair0: 3.3, hair1: 4.0, dis0: 3.9, dis1: 4.4,
+    cou0: 3.7, couStep: 0.06, couDur: 0.75,
+    glint0: 4.5, glint1: 5.3,
+    END: 5.35,
   };
 
   /* ---------- easing: cubic-bezier(0.22, 1, 0.36, 1) ---------- */
@@ -642,6 +649,180 @@
     L.globalCompositeOperation = 'source-over';
   }
 
+  /* =====================================================================
+     3D: the emblem's own strands in polished chrome, swirling into place
+     under a tilted camera, rippling like molten metal, then flattening
+     ===================================================================== */
+  const DEG = Math.PI / 180;
+  const C3 = { x: WEAVE_SEED[0], y: -WEAVE_SEED[1] };
+  let G3 = null;
+
+  function flipWinding(geo) {
+    for (const name of Object.keys(geo.attributes)) {
+      const a = geo.attributes[name], sz = a.itemSize, arr = a.array;
+      for (let i = 0; i < a.count; i += 3) for (let k = 0; k < sz; k++) {
+        const i1 = (i + 1) * sz + k, i2 = (i + 2) * sz + k, tmp = arr[i1];
+        arr[i1] = arr[i2]; arr[i2] = tmp;
+      }
+      a.needsUpdate = true;
+    }
+  }
+
+  function init3D() {
+    if (!window.THREE || !THREE.SVGLoader) return null;
+    const canvas = document.getElementById('gl');
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { return null; }
+    if (!renderer.getContext()) return null;
+    renderer.setClearColor(0x000000, 1);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    const scene = new THREE.Scene();
+
+    // a black studio with soft white strips: what polished silver reflects
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const env = new THREE.Scene();
+    const panel = (w, h, x, y, z, k) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    };
+    panel(14, 3, 0, 0.3, 11, 1.1);
+    panel(14, 1.1, 0, 4.6, 10.5, 1.4);
+    panel(14, 0.8, 0, 7.4, 9.5, 0.9);
+    panel(14, 0.9, 0, -3.6, 10.5, 0.55);
+    panel(1.6, 18, -10, 0, 2, 2.2);
+    panel(1.2, 18, 9, 1, 5, 1.5);
+    panel(18, 1.4, 0, 10, 1, 1.8);
+    panel(12, 1.2, 0, -9, 5, 0.35);
+    panel(4, 4, -6, 6, -9, 1.0);
+    scene.environment = pmrem.fromScene(env, 0.035).texture;
+    const camera = new THREE.PerspectiveCamera(30, 1, 1, 30000);
+
+    const base = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, metalness: 1, roughness: 0.13, clearcoat: 0.5, clearcoatRoughness: 0.08,
+      envMapIntensity: 1.3, transparent: true,
+    });
+    const melt = (mat) => {
+      mat.userData.u = { uTime: { value: 0 }, uMelt: { value: 0 } };
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = mat.userData.u.uTime;
+        sh.uniforms.uMelt = mat.userData.u.uMelt;
+        sh.vertexShader = 'uniform float uTime;\nuniform float uMelt;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>',
+          '#include <beginnormal_vertex>\n  objectNormal = normalize(objectNormal + vec3(sin(position.y * 0.12 + uTime * 2.7), sin(position.x * 0.1 - uTime * 3.3), 0.0) * uMelt * 0.16);').replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n  float wv = sin(position.x * 0.09 + uTime * 3.1) * sin(position.y * 0.11 - uTime * 2.3) + 0.5 * sin(position.z * 0.3 + position.x * 0.05 + uTime * 4.0);\n  transformed += objectNormal * wv * uMelt;');
+      };
+      mat.customProgramCacheKey = () => 'wc-melt-2';
+      return mat;
+    };
+
+    // every connected strand of the traced emblem becomes its own chrome piece
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><path d="${TR.emblem.d}" fill="#ffffff" fill-rule="evenodd"/></svg>`;
+    const data = new THREE.SVGLoader().parse(svg);
+    const shapes = [];
+    data.paths.forEach((p) => shapes.push(...THREE.SVGLoader.createShapes(p)));
+    const DEPTH = 9, rnd = mulberry32(31), pieces = [];
+    for (const sh of shapes) {
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: DEPTH, bevelEnabled: true, bevelThickness: 1.6, bevelSize: 0.8, bevelOffset: -0.8, bevelSegments: 3, curveSegments: 6 });
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      if ((bb.max.x - bb.min.x) * (bb.max.y - bb.min.y) < 6) { geo.dispose(); continue; }
+      const cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
+      geo.translate(-cx, -cy, -DEPTH / 2);
+      geo.scale(1, -1, 1);
+      flipWinding(geo);
+      const mesh = new THREE.Mesh(geo, melt(base.clone()));
+      const fx = cx, fy = -cy;
+      mesh.userData = {
+        fx, fy, ang: Math.atan2(fy - C3.y, fx - C3.x),
+        th0: -(1.5 + rnd() * 0.7), rs: 1.55 + rnd() * 0.5, z0: 120 + rnd() * 260, spin: (rnd() - 0.5) * 1.2,
+      };
+      scene.add(mesh);
+      pieces.push(mesh);
+    }
+    pieces.sort((a, b) => ((a.userData.ang + 2.2 * Math.PI) % (2 * Math.PI)) - ((b.userData.ang + 2.2 * Math.PI) % (2 * Math.PI)));
+
+    // the liquid chrome spark the strands pour out of
+    const R = 88, cc = R * 0.13, star = new THREE.Shape();
+    star.moveTo(0, R);
+    star.quadraticCurveTo(cc, cc, R, 0);
+    star.quadraticCurveTo(cc, -cc, 0, -R);
+    star.quadraticCurveTo(-cc, -cc, -R, 0);
+    star.quadraticCurveTo(-cc, cc, 0, R);
+    const sg = new THREE.ExtrudeGeometry(star, { depth: 10, bevelEnabled: true, bevelThickness: 13, bevelSize: 9, bevelOffset: -2, bevelSegments: 12, curveSegments: 32 });
+    sg.center();
+    const starMat = melt(base.clone());
+    starMat.envMapIntensity = 2.0; starMat.roughness = 0.08;
+    const starMesh = new THREE.Mesh(sg, starMat);
+    starMesh.position.set(C3.x, C3.y, 30);
+    scene.add(starMesh);
+
+    return { renderer, scene, camera, canvas, pieces, star: starMesh, d: 1000, cx: 384, cy: -400 };
+  }
+
+  function layout3D() {
+    if (!G3) return;
+    G3.renderer.setPixelRatio(view.dpr);
+    G3.renderer.setSize(view.W, view.H, false);
+    G3.camera.aspect = view.W / view.H;
+    const visH = view.H / view.k;
+    G3.d = (visH / 2) / Math.tan(G3.camera.fov * DEG / 2);
+    const c = toDesign(view.W / 2, view.H / 2);
+    G3.cx = c[0]; G3.cy = -c[1];
+    G3.camera.updateProjectionMatrix();
+  }
+
+  function render3D(t) {
+    if (!G3) return;
+    const xf = silk(clamp01((t - TL.xf0) / (TL.xf1 - TL.xf0)));
+    if (xf >= 1) { G3.canvas.style.visibility = 'hidden'; return; }
+    G3.canvas.style.visibility = 'visible';
+    G3.canvas.style.opacity = (1 - xf).toFixed(3);
+
+    const N = G3.pieces.length;
+    const flat = lerp(1, 0.22, smooth(TL.flat0, TL.flat1, t));
+    const ripple = 0.5 * (1 - smooth(2.0, 2.9, t));
+    G3.pieces.forEach((m, k) => {
+      const u = m.userData;
+      const s0 = TL.as0 + (TL.as1 - TL.as0) * (k / Math.max(1, N - 1));
+      const p = clamp01((t - s0) / TL.asDur), e = silk(p);
+      m.visible = p > 0;
+      if (!m.visible) return;
+      const th = u.th0 * (1 - e), rs = lerp(u.rs, 1, e);
+      const dx = (u.fx - C3.x) * rs, dy = (u.fy - C3.y) * rs, cs = Math.cos(th), sn = Math.sin(th);
+      m.position.set(C3.x + dx * cs - dy * sn, C3.y + dx * sn + dy * cs, u.z0 * (1 - e));
+      m.rotation.set(u.spin * (1 - e), 0, th);
+      m.scale.set(1, 1, flat);
+      m.material.opacity = smooth(0, 0.18, p);
+      m.material.userData.u.uTime.value = t;
+      m.material.userData.u.uMelt.value = 2.4 * Math.pow(1 - e, 1.5) + ripple;
+    });
+
+    // camera: low and tilted, rising to face the mark exactly where the flat logo sits
+    const e = silk(clamp01(t / TL.cam1));
+    const tilt = lerp(58, 0, e) * DEG, az = lerp(-28, 0, e) * DEG, roll = lerp(-8, 0, e) * DEG;
+    const dist = lerp(0.62, 1, e) * G3.d;
+    const tx = lerp(C3.x, G3.cx, e), ty = lerp(C3.y, G3.cy, e);
+    const cam = G3.camera;
+    cam.position.set(tx + Math.sin(az) * Math.cos(tilt) * dist, ty + Math.sin(tilt) * dist, Math.cos(az) * Math.cos(tilt) * dist);
+    cam.up.set(Math.sin(roll), Math.cos(roll), 0);
+    cam.lookAt(tx, ty, 0);
+    // liquid chrome spark: always turned toward the lens, spinning and rippling, then pulled into the weave
+    const sm = G3.star, sIn = silk(clamp01(t / 0.6)), sOut = clamp01((t - 0.75) / 0.8);
+    sm.visible = sOut < 1 && sIn > 0;
+    if (sm.visible) {
+      const sc = sIn * (1 - silk(sOut));
+      sm.quaternion.copy(cam.quaternion);
+      sm.rotateZ(t * 1.6 + sOut * 3);
+      sm.rotateY(0.6 * Math.sin(t * 2.4));
+      sm.rotateX(0.25 * Math.sin(t * 2.2));
+      sm.scale.set(sc * (1 + 0.6 * sOut), sc * (1 - 0.3 * sOut), sc);
+      sm.material.userData.u.uTime.value = t;
+      sm.material.userData.u.uMelt.value = 0.9 + 0.6 * Math.sin(t * 5) + 4 * sOut;
+    }
+    G3.renderer.render(G3.scene, cam);
+  }
+
   /* ---------- frame ---------- */
   const state = { t: 0, playing: false, speed: 1, ready: false };
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -650,10 +831,18 @@
 
   function render() {
     const t = state.t;
+    render3D(t);
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.clearRect(0, 0, layer.width, layer.height);
     setView(lctx);
-    drawElement(lctx, emblem, t);
+    if (G3) {
+      const xf = silk(clamp01((t - TL.xf0) / (TL.xf1 - TL.xf0)));
+      if (xf > 0) {
+        lctx.globalAlpha = xf;
+        lctx.drawImage(emblem.fill, emblem.box.x - emblem.m, emblem.box.y - emblem.m, emblem.box.w + 2 * emblem.m, emblem.box.h + 2 * emblem.m);
+        lctx.globalAlpha = 1;
+      }
+    } else drawElement(lctx, emblem, t);
     if (calli) drawElement(lctx, calli, t);
     lctx.fillStyle = foil(lctx);
     coutPaths.forEach((p, j) => {
@@ -668,8 +857,7 @@
     drawLight(lctx, t);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, stage.width, stage.height);
+    ctx.clearRect(0, 0, stage.width, stage.height);
     setView(ctx);
     drawHair(ctx, t);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -693,6 +881,7 @@
       buildDisplay(el);
       advanceMask(el, state.t);
     }
+    layout3D();
   }
 
   function restart() {
@@ -789,7 +978,9 @@
       }
     } catch (e) { /* fall back to the next Arabic face in the stack */ }
     buildHair();
-    prepare(emblem, planEmblem);
+    try { G3 = init3D(); } catch (e) { G3 = null; }
+    if (G3) { emblem.an = { A: 1, pad: 0 }; emblem.plan = { segs: [], marks: [], tEnd: 0 }; }
+    else { document.getElementById('gl').style.visibility = 'hidden'; prepare(emblem, planEmblem); }
     calli = fontSource();
     prepare(calli, planCalli);
     layout();
