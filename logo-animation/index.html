@@ -1,0 +1,1074 @@
+<title>Wansyeiiraab Logo Motion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: a black stage for the mark, with a slim cue sheet and spring tuner beside it (stacks under it on phones) */
+  :root {
+    color-scheme: dark;
+    --ink: #000000;
+    --rail: #0a0a0b;
+    --hair: rgba(228, 231, 236, 0.12);
+    --hair-2: rgba(228, 231, 236, 0.26);
+    --fg: #eef0f3;
+    --muted: #8e939b;
+    --silver: #c8ccd2;
+    --font-brand: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  html, body { background: var(--ink); color: var(--fg); }
+  body { font-family: var(--font-brand); font-size: 14px; -webkit-font-smoothing: antialiased; }
+
+  .wrap {
+    max-width: 1240px; margin: 0 auto;
+    padding-block: 24px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start;
+  }
+  @media (max-width: 920px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+  .studio { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+  .bar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; font-weight: 500; }
+  .muted { color: var(--muted); }
+
+  .stage { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1000 / 735; background: var(--ink); overflow: hidden; }
+  .stage svg, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .stage canvas { pointer-events: none; }
+  .hit { pointer-events: all; cursor: pointer; }
+  .strand { fill: none; stroke: url(#silk); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .backing { fill: none; stroke: var(--ink); stroke-linecap: butt; stroke-linejoin: round; }
+  .thread { fill: none; stroke: #e4e6ea; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .man { fill: none; stroke: var(--silver); stroke-width: 1.6; stroke-linecap: butt; stroke-linejoin: round; }
+
+  .transport {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px;
+    border-top: 1px solid var(--hair); padding-top: 14px;
+  }
+  @media (max-width: 560px) {
+    .transport { grid-template-columns: 1fr auto; }
+    .scrub { grid-column: 1 / -1; order: 3; }
+  }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    font: 500 11px/1 var(--font-brand); letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--fg); background: transparent; border: 1px solid var(--hair-2);
+    height: 36px; padding: 0 15px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    transition: background-color .2s, border-color .2s, color .2s;
+  }
+  .btn:hover { border-color: var(--fg); }
+  .btn.primary { background: var(--fg); color: var(--ink); border-color: var(--fg); }
+  .btn.primary:hover { background: #ffffff; }
+  .btn.icon { width: 36px; padding: 0; justify-content: center; }
+  .btn svg { width: 14px; height: 14px; flex: none; }
+  .btn:focus-visible, .seg button:focus-visible, .cue:focus-visible, .tick:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+  .time { font: 400 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 12ch; text-align: right; }
+
+  .scrub { position: relative; padding-bottom: 20px; min-width: 0; }
+  .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; }
+  .tick {
+    position: absolute; top: 0; padding: 0 0 0 6px; margin: 0;
+    font: 500 9.5px/14px var(--font-brand); letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--muted); background: none; border: 0; border-left: 1px solid var(--hair-2); cursor: pointer; white-space: nowrap;
+  }
+  .tick:hover, .tick.on { color: var(--fg); }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; --p: 0%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, var(--fg) var(--p), var(--hair-2) var(--p)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: #ffffff; border: 0; box-shadow: 0 0 0 4px rgba(255,255,255,.07); }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--hair-2); border-radius: 2px; }
+  input[type=range]::-moz-range-progress { height: 2px; background: var(--fg); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #ffffff; border: 0; }
+  input[type=range]:focus-visible { outline: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--ink), 0 0 0 4px var(--fg); }
+  input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--ink), 0 0 0 4px var(--fg); }
+
+  .rail { display: flex; flex-direction: column; gap: 26px; background: var(--rail); border: 1px solid var(--hair); padding: 20px; min-width: 0; }
+  .rail h2 { margin: 0 0 12px; font-size: 11px; font-weight: 500; letter-spacing: 0.28em; text-transform: uppercase; }
+  .plot { display: block; width: 100%; height: auto; border: 1px solid var(--hair); margin-bottom: 8px; }
+  .plot .rest { stroke: var(--hair-2); stroke-dasharray: 3 3; }
+  .plot .area { fill: rgba(238, 240, 243, 0.06); }
+  .plot .curve { fill: none; stroke: var(--fg); stroke-width: 1.4; }
+  .plot .dot { fill: #ffffff; }
+  .plot text { font: 400 8px var(--font-mono); fill: var(--muted); }
+  .stats { font: 400 11px/1.5 var(--font-mono); color: var(--muted); margin: 0 0 14px; font-variant-numeric: tabular-nums; }
+  .fields { display: flex; flex-direction: column; gap: 10px; }
+  .field { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+  .field label { font-size: 12px; color: var(--silver); }
+  .field output { font: 400 11.5px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .field input { grid-column: 1 / -1; }
+  .seg { display: flex; border: 1px solid var(--hair-2); border-radius: 999px; padding: 2px; gap: 2px; }
+  .seg button {
+    flex: 1; min-width: 0; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+    font: 500 10.5px var(--font-brand); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-pressed="true"] { background: var(--fg); color: var(--ink); }
+  .seg + .seg { margin-top: 8px; }
+  .label-sm { font-size: 11px; color: var(--muted); margin: 0 0 8px; letter-spacing: 0.04em; }
+
+  .cues { list-style: none; margin: 0; padding: 0; }
+  .cue {
+    display: grid; grid-template-columns: 5.5ch 1fr; gap: 10px; width: 100%; text-align: left;
+    background: none; border: 0; border-top: 1px solid var(--hair); padding: 8px 0;
+    color: var(--muted); font: 400 12px var(--font-brand); cursor: pointer;
+  }
+  .cue .t { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .cue:hover, .cue.on { color: var(--fg); }
+  .note { font-size: 12px; line-height: 1.65; color: var(--muted); margin: 0; }
+  kbd { font: 400 10.5px var(--font-mono); border: 1px solid var(--hair-2); border-radius: 3px; padding: 1px 5px; color: var(--silver); }
+</style>
+
+<main class="wrap">
+  <section class="studio" aria-label="Logo animation">
+    <header class="bar">
+      <span class="eyebrow">Wansyeiiraab Couture</span>
+      <span class="eyebrow muted">Logo motion study</span>
+    </header>
+
+    <div class="stage" id="stage">
+      <svg id="svg" viewBox="0 255 1000 735" role="img" aria-label="Wansyeiiraab Couture logo: a woven ribbon mark above the name, with a needle standing in for the first I">
+        <defs id="defs">
+          <linearGradient id="silk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="420" y2="160">
+            <stop offset="0" stop-color="#e3e6ea"/>
+            <stop offset="0.40" stop-color="#e3e6ea"/>
+            <stop offset="0.47" stop-color="#9ba2ab"/>
+            <stop offset="0.52" stop-color="#ffffff"/>
+            <stop offset="0.57" stop-color="#9ba2ab"/>
+            <stop offset="0.64" stop-color="#e3e6ea"/>
+            <stop offset="1" stop-color="#e3e6ea"/>
+          </linearGradient>
+          <linearGradient id="silkText" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="70">
+            <stop offset="0" stop-color="#f2f3f5"/>
+            <stop offset="0.42" stop-color="#f2f3f5"/>
+            <stop offset="0.48" stop-color="#b3b9c1"/>
+            <stop offset="0.52" stop-color="#ffffff"/>
+            <stop offset="0.56" stop-color="#b3b9c1"/>
+            <stop offset="0.62" stop-color="#f2f3f5"/>
+            <stop offset="1" stop-color="#f2f3f5"/>
+          </linearGradient>
+          <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="-3.4" y1="0" x2="3.4" y2="0">
+            <stop offset="0" stop-color="#7d838c"/>
+            <stop offset="0.45" stop-color="#ffffff"/>
+            <stop offset="0.72" stop-color="#d4d7dc"/>
+            <stop offset="1" stop-color="#868c95"/>
+          </linearGradient>
+        </defs>
+        <g id="mannequin"></g>
+        <g id="mark"></g>
+        <g id="word"></g>
+        <g id="couture"></g>
+        <path id="thread1" class="thread" visibility="hidden"></path>
+        <path id="thread2" class="thread" stroke-dasharray="11 7" visibility="hidden"></path>
+        <g id="needle" visibility="hidden"></g>
+        <g id="measure" visibility="hidden"></g>
+      </svg>
+      <canvas id="fx" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="transport">
+      <div class="btns">
+        <button class="btn primary" id="replay" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4"/><path d="M2.5 2v3h3"/></svg>
+          Replay
+        </button>
+        <button class="btn icon" id="play" type="button" aria-label="Pause">
+          <svg id="playIcon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="2.6" height="10" rx="0.6"/><rect x="9.4" y="3" width="2.6" height="10" rx="0.6"/></svg>
+        </button>
+        <button class="btn" id="hopBtn" type="button">Hop</button>
+      </div>
+      <div class="scrub">
+        <input type="range" id="scrub" min="0" max="12" step="0.01" value="0" aria-label="Timeline position in seconds">
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <output class="time" id="time" for="scrub">0.00 / 12.00 s</output>
+    </div>
+  </section>
+
+  <aside class="rail" aria-label="Timing controls">
+    <section>
+      <h2>Hop spring</h2>
+      <svg class="plot" id="plot" viewBox="0 0 260 96" aria-label="Spring response curve for one letter's hop">
+        <line class="rest" x1="8" y1="70" x2="252" y2="70"></line>
+        <path class="area" id="plotArea"></path>
+        <path class="curve" id="plotCurve"></path>
+        <circle class="dot" id="plotDot" r="2.6" cx="8" cy="70" visibility="hidden"></circle>
+        <text x="8" y="90">0 s</text>
+        <text x="252" y="90" text-anchor="end">1.6 s</text>
+        <text x="252" y="66" text-anchor="end">rest</text>
+      </svg>
+      <p class="stats" id="stats"></p>
+
+      <p class="label-sm">Preset</p>
+      <div class="seg" id="presets" role="group" aria-label="Spring preset">
+        <button type="button" data-preset="google" aria-pressed="true">Hop</button>
+        <button type="button" data-preset="silk" aria-pressed="false">Silk</button>
+        <button type="button" data-preset="lively" aria-pressed="false">Lively</button>
+      </div>
+
+      <div class="fields" style="margin-top:16px">
+        <div class="field">
+          <label for="fFreq">Stiffness</label><output id="oFreq" for="fFreq"></output>
+          <input type="range" id="fFreq" min="1" max="4" step="0.05">
+        </div>
+        <div class="field">
+          <label for="fDamp">Damping</label><output id="oDamp" for="fDamp"></output>
+          <input type="range" id="fDamp" min="0.15" max="0.95" step="0.01">
+        </div>
+        <div class="field">
+          <label for="fHeight">Hop height</label><output id="oHeight" for="fHeight"></output>
+          <input type="range" id="fHeight" min="0.1" max="0.7" step="0.01">
+        </div>
+        <div class="field">
+          <label for="fStagger">Stagger</label><output id="oStagger" for="fStagger"></output>
+          <input type="range" id="fStagger" min="0.02" max="0.16" step="0.005">
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Playback speed</h2>
+      <div class="seg" id="speeds" role="group" aria-label="Playback speed">
+        <button type="button" data-speed="0.25" aria-pressed="false">¼×</button>
+        <button type="button" data-speed="0.5" aria-pressed="false">½×</button>
+        <button type="button" data-speed="1" aria-pressed="true">1×</button>
+        <button type="button" data-speed="2" aria-pressed="false">2×</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Cue sheet</h2>
+      <ol class="cues" id="cues"></ol>
+    </section>
+
+    <p class="note">Hover or tap any letter, the needle or the mark to hop it on its own. Keys: <kbd>R</kbd> replay, <kbd>Space</kbd> pause, <kbd>H</kbd> hop.</p>
+  </aside>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const NS = 'http://www.w3.org/2000/svg';
+  const FONT = "Montserrat, 'Helvetica Neue', Arial, sans-serif";
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  /* ---------- math ---------- */
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const easeInOutCubic = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+  const easeOutCubic = (u) => 1 - Math.pow(1 - u, 3);
+  const easeInCubic = (u) => u * u * u;
+  const easeOutQuad = (u) => 1 - (1 - u) * (1 - u);
+  const easeInOutSine = (u) => -(Math.cos(Math.PI * u) - 1) / 2;
+  const easeOutBack = (u) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+  const smooth = (a, b, v) => { const u = clamp01((v - a) / (b - a)); return u * u * (3 - 2 * u); };
+  const bez = (P, u) => {
+    const m = 1 - u, a = m * m * m, b = 3 * m * m * u, c = 3 * m * u * u, d = u * u * u;
+    return [a * P[0][0] + b * P[1][0] + c * P[2][0] + d * P[3][0], a * P[0][1] + b * P[1][1] + c * P[2][1] + d * P[3][1]];
+  };
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const f2 = (n) => n.toFixed(2);
+  const plen = (P) => { let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return L; };
+  const pd = (P) => 'M' + P.map((p) => f2(p[0]) + ',' + f2(p[1])).join('L');
+
+  /* ---------- choreography (seconds at 1x) ---------- */
+  const T = {
+    weave0: 0.1, weaveDur: 2.4,
+    in0: 1.55, stitch0: 2.45, stitch1: 5.05, ret1: 6.0,
+    curl0: 5.95, curl1: 6.75,
+    man0: 5.85, man1: 7.0,
+    spawn0: 7.0, spawn1: 7.8,
+    cout0: 9.05, hop0: 9.95,
+  };
+  const CUES = [
+    [T.weave0, 'Ribbon weaves open'],
+    [T.in0, 'Needle swoops in'],
+    [T.stitch0, 'Stitching the name'],
+    [T.stitch1, 'Needle settles as the I'],
+    [T.man0, 'Dress form traced'],
+    [T.spawn0, 'Pearls released'],
+    [T.cout0, 'Couture sets'],
+    [T.hop0, 'Hop wave'],
+  ];
+  const TICKS = [[0, 'Weave'], [T.stitch0, 'Stitch'], [T.man0, 'Couture'], [T.hop0, 'Hop']];
+
+  const PRESETS = {
+    google: { f: 2.1, z: 0.45, h: 0.32, stagger: 0.065 },
+    silk: { f: 1.5, z: 0.72, h: 0.22, stagger: 0.09 },
+    lively: { f: 2.8, z: 0.28, h: 0.4, stagger: 0.05 },
+  };
+  const SP = Object.assign({}, PRESETS.google);
+  let END = 12;
+
+  const state = { t: 0, amb: 0, playing: false, speed: 1, scrubbing: false, extras: [] };
+  const G = {};
+  const VB = { x: 0, y: 255, w: 1000, h: 735 };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- spring ---------- */
+  function updateSpring() {
+    SP.w = 2 * Math.PI * SP.f;
+    const r = Math.sqrt(1 - SP.z * SP.z);
+    SP.wd = SP.w * r;
+    const tp = Math.atan(r / SP.z) / SP.wd;
+    SP.norm = Math.exp(-SP.z * SP.w * tp) * Math.sin(SP.wd * tp);
+    SP.dur = Math.min(3.2, Math.log(300) / (SP.z * SP.w));
+    SP.dip = Math.exp(-SP.z * Math.PI / r);
+    SP.settle = Math.min(SP.dur, Math.log(1 / (0.02 * SP.norm)) / (SP.z * SP.w));
+    END = Math.max(12, T.hop0 + 11 * SP.stagger + SP.dur + 0.15);
+  }
+  function spring(tau) {
+    if (tau <= 0 || tau >= SP.dur) return { x: 0, v: 0 };
+    const e = Math.exp(-SP.z * SP.w * tau), s = Math.sin(SP.wd * tau), c = Math.cos(SP.wd * tau);
+    const fade = 1 - smooth(SP.dur * 0.8, SP.dur, tau);
+    return { x: (e * s / SP.norm) * fade, v: (e * (SP.wd * c - SP.z * SP.w * s) / SP.norm) * fade };
+  }
+  function hopStart(kind, i) {
+    if (kind === 'w') return { st: T.hop0 + i * SP.stagger, k: 1 };
+    if (kind === 'c') return { st: T.hop0 + 0.32 + i * SP.stagger * 0.85, k: 0.45 };
+    return { st: T.hop0 + 5.5 * SP.stagger, k: 0.35 };
+  }
+  function hop(kind, i, t) {
+    const hs = hopStart(kind, i);
+    let s = spring(t - hs.st);
+    let x = s.x * hs.k, v = s.v * hs.k;
+    for (const e of state.extras) {
+      if (e.kind === kind && e.i === i) { s = spring(state.amb - e.start); x += s.x * e.k; v += s.v * e.k; }
+    }
+    const vn = v / SP.w;
+    let sy = 1 + clamp(vn * 0.06, -0.05, 0.07);
+    if (x < 0) sy -= Math.min(0.1, -x * 0.4);
+    const sx = 1 + (1 - sy) * 0.7;
+    return { x, y: -SP.h * G.capH * x, sx, sy };
+  }
+  function addHop(kind, i, delay, k) {
+    state.extras.push({ kind, i, start: state.amb + (delay || 0), k: k == null ? 1 : k });
+  }
+  function hopWave() {
+    for (let i = 0; i < 12; i++) if (i !== 6 || state.t >= T.ret1) addHop('w', i, i * SP.stagger, 1);
+    for (let j = 0; j < 7; j++) addHop('c', j, 0.32 + j * SP.stagger * 0.85, 0.45);
+    addHop('m', 0, 5.5 * SP.stagger, 0.35);
+  }
+
+  /* ---------- layout ---------- */
+  function measure(chars, size, weight) {
+    const g = $('#measure'), out = {};
+    for (const ch of new Set(chars)) {
+      const tx = el('text', { 'font-size': size, 'font-family': FONT, 'font-weight': weight }, g);
+      tx.textContent = ch;
+      out[ch] = tx.getComputedTextLength();
+      g.removeChild(tx);
+    }
+    return out;
+  }
+
+  function layout() {
+    const chars = ['W', 'A', 'N', 'S', 'Y', 'E', '|', 'I', 'R', 'A', 'A', 'B'];
+    const m = measure('WANSYEIRB'.split(''), 100, 400);
+    const adv = (c) => (c === '|' ? m.I * 1.2 : m[c]);
+    const TRACK = 5.5; // per 100 units of type size
+    let tot = 0;
+    chars.forEach((c, i) => { tot += adv(c); if (i) tot += TRACK; });
+    const WORD_W = 780;
+    G.fs = (WORD_W / tot) * 100;
+    G.YW = 700;
+    G.capH = G.fs * 0.7;
+    let x = 500 - WORD_W / 2;
+    G.letters = chars.map((c) => {
+      const w = adv(c) * G.fs / 100;
+      const L = { ch: c, slot: c === '|', x, w, cx: x + w / 2 };
+      x += w + TRACK * G.fs / 100;
+      return L;
+    });
+    G.slotX = G.letters[6].cx;
+    G.needleL = G.capH * 1.58;
+    G.eyeD = G.needleL * 0.87;
+    G.tipY = G.YW + 5;
+
+    const m2 = measure('COUTRE'.split(''), 100, 400);
+    G.fs2 = G.fs * 0.47;
+    const TR2 = 0.56 * G.fs2;
+    let tot2 = 0;
+    'COUTURE'.split('').forEach((c, i) => { tot2 += m2[c] * G.fs2 / 100; if (i) tot2 += TR2; });
+    let x2 = 500 - tot2 / 2;
+    G.YC = G.YW + G.fs * 0.93;
+    G.cout = 'COUTURE'.split('').map((c, j) => {
+      const w = m2[c] * G.fs2 / 100;
+      const L = { ch: c, x: x2, w, cx: x2 + w / 2, rs: T.cout0 + j * 0.075 };
+      x2 += w + TR2;
+      return L;
+    });
+
+    G.markBottom = G.YW - G.capH - 62;
+    G.manY = G.YW + 14;
+
+    const S = G.stitch = {
+      xs: G.letters[0].x - 36,
+      xe: G.letters[11].x + G.letters[11].w + 34,
+      y: G.YW + 28, A: 7, n: 12,
+    };
+    const p0 = stitchPos(0), p0b = stitchPos(0.002);
+    let dx = p0b[0] - p0[0], dy = p0b[1] - p0[1], dl = Math.hypot(dx, dy);
+    G.inB = [[-110, G.YW - 300], [150, G.YW - 270], [p0[0] - dx / dl * 160, p0[1] - dy / dl * 160], p0];
+    const p1 = stitchPos(1);
+    G.retB = [p1, [p1[0] + 110, p1[1] - 160], [G.slotX, G.tipY - 230], [G.slotX, G.tipY]];
+
+    // letter reveal times: when the needle tip passes into each letter
+    for (const L of G.letters) {
+      if (L.slot) continue;
+      const target = L.x + L.w * 0.15;
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (stitchPos(mid)[0] < target) lo = mid; else hi = mid; }
+      L.rs = T.stitch0 + hi * (T.stitch1 - T.stitch0);
+    }
+  }
+
+  function stitchPos(u) {
+    const S = G.stitch;
+    const uu = lerp(u, easeInOutSine(u), 0.35);
+    return [lerp(S.xs, S.xe, uu), S.y + S.A * Math.sin(2 * Math.PI * S.n * u)];
+  }
+
+  /* ---------- needle path ---------- */
+  const PIECES = () => [T.in0, T.stitch0, T.stitch1, T.ret1];
+  function needlePos(t) {
+    if (t < T.in0) return null;
+    if (t < T.stitch0) {
+      const v = (t - T.in0) / (T.stitch0 - T.in0);
+      return bez(G.inB, lerp(v, easeOutQuad(v), 0.6));
+    }
+    if (t < T.stitch1) return stitchPos((t - T.stitch0) / (T.stitch1 - T.stitch0));
+    if (t < T.ret1) return bez(G.retB, easeInOutCubic((t - T.stitch1) / (T.ret1 - T.stitch1)));
+    return [G.slotX, G.tipY];
+  }
+  function needleState(t) {
+    const p = needlePos(t);
+    if (!p) return null;
+    if (t >= T.ret1) return { x: p[0], y: p[1], a: 0 };
+    const B = PIECES();
+    let k = 0;
+    while (k < 2 && t >= B[k + 1]) k++;
+    const e = 1 / 240;
+    const t0 = Math.max(t - e, B[k]), t1 = Math.min(t + e, B[k + 1] - 1e-6);
+    const a = needlePos(t0), b = needlePos(t1);
+    const ang = Math.atan2(-(b[0] - a[0]), b[1] - a[1]) * 180 / Math.PI;
+    return { x: p[0], y: p[1], a: ang };
+  }
+
+  /* ---------- build: woven mark ---------- */
+  function buildMark() {
+    const A = 205, K = 1.6, B = 0.45, GAP = 8.6, N = 420, DU = 0.11;
+    const OFFS = [-1.5, -0.5, 0.5, 1.5];
+    const raw = (t) => {
+      const s = Math.sin(t), c = Math.cos(t), d = 1 + s * s;
+      const x = A * c / d;
+      return [x, K * A * s * c / d - B * x * x / A];
+    };
+    let minY = 1e9, maxY = -1e9;
+    for (let i = 0; i <= 720; i++) { const p = raw(i / 720 * Math.PI * 2); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
+    const cx = 500, cy = G.markBottom - maxY - GAP * 1.5 - 2;
+    G.RC = [cx, cy];
+    G.markTop = cy + minY - GAP * 1.5 - 2;
+
+    const mark = $('#mark');
+    const mainG = el('g', null, mark), backG = el('g', null, mark), overG = el('g', null, mark);
+    G.strands = []; G.backs = [];
+    const mk = (P, parent, cls, extra) => {
+      const L = plen(P);
+      const p = el('path', Object.assign({ d: pd(P), class: cls, 'stroke-dasharray': f2(L) + ' ' + f2(L + 20), 'stroke-dashoffset': f2(L), visibility: 'hidden' }, extra || {}), parent);
+      return { el: p, L };
+    };
+    for (const dir of [1, -1]) {
+      const C = [];
+      for (let i = 0; i <= N; i++) {
+        const t = 1.5 * Math.PI + dir * Math.PI * (i / N);
+        const r = raw(t);
+        C.push([cx + r[0], cy + r[1]]);
+      }
+      const Nm = C.map((p, i) => {
+        const a = C[Math.max(0, i - 1)], b = C[Math.min(N, i + 1)];
+        const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1;
+        return [-ty / l, tx / l];
+      });
+      const split = Math.round((1 - DU) * N);
+      const bm = C.slice(0, split + 1), bo = C.slice(split);
+      const back = mk(bo, backG, 'backing', { 'stroke-width': GAP * 4 + 7 });
+      G.backs.push({ el: back.el, Lo: back.L, Lm: plen(bm) });
+      for (const o of OFFS) {
+        const P = C.map((p, i) => [p[0] + Nm[i][0] * o * GAP, p[1] + Nm[i][1] * o * GAP]);
+        const pm = P.slice(0, split + 1), po = P.slice(split);
+        const a = mk(pm, mainG, 'strand'), b = mk(po, overG, 'strand');
+        G.strands.push({ rank: Math.abs(o) < 1 ? 0 : 1, main: a.el, over: b.el, Lm: a.L, Lo: b.L });
+      }
+    }
+  }
+
+  /* ---------- build: wordmark ---------- */
+  function buildWord() {
+    const defs = $('#defs'), g = $('#word');
+    G.letters.forEach((L, i) => {
+      if (L.slot) return;
+      const cp = el('clipPath', { id: 'cl' + i }, defs);
+      L.clip = el('rect', { x: f2(L.x - 30), y: f2(G.YW + 12), width: f2(L.w + 60), height: 0 }, cp);
+      L.g = el('g', null, g);
+      const inner = el('g', { 'clip-path': 'url(#cl' + i + ')' }, L.g);
+      L.text = el('text', { x: f2(L.x), y: G.YW, 'font-size': f2(G.fs), 'font-family': FONT, 'font-weight': 400, fill: 'url(#silkText)' }, inner);
+      L.text.textContent = L.ch;
+      const hit = el('rect', { class: 'hit', x: f2(L.x), y: f2(G.YW - G.capH - 8), width: f2(L.w), height: f2(G.capH + 16), fill: 'transparent' }, L.g);
+      const fire = () => { if (state.t > L.rs + 0.6) addHop('w', i, 0, 1); };
+      hit.addEventListener('pointerenter', fire);
+      hit.addEventListener('pointerdown', fire);
+    });
+  }
+
+  function buildCouture() {
+    const g = $('#couture');
+    G.cout.forEach((L, j) => {
+      L.g = el('g', null, g);
+      L.text = el('text', { x: f2(L.x), y: f2(G.YC), 'font-size': f2(G.fs2), 'font-family': FONT, 'font-weight': 400, fill: '#e9ebee', opacity: 0 }, L.g);
+      L.text.textContent = L.ch;
+      const hit = el('rect', { class: 'hit', x: f2(L.x - 4), y: f2(G.YC - G.fs2 * 0.8), width: f2(L.w + 8), height: f2(G.fs2 * 0.95), fill: 'transparent' }, L.g);
+      const fire = () => { if (state.t > L.rs + 0.7) addHop('c', j, 0, 0.6); };
+      hit.addEventListener('pointerenter', fire);
+      hit.addEventListener('pointerdown', fire);
+    });
+  }
+
+  /* ---------- build: needle and thread curl ---------- */
+  function buildNeedle() {
+    const g = $('#needle'), Ln = G.needleL, w = 3.3, E = G.eyeD;
+    el('path', { d: `M0,0 C0.9,${f2(-Ln * 0.25)} ${w},${f2(-Ln * 0.62)} ${w},${f2(-Ln * 0.93)} A${w},${w} 0 0 0 ${-w},${f2(-Ln * 0.93)} C${-w},${f2(-Ln * 0.62)} -0.9,${f2(-Ln * 0.25)} 0,0 Z`, fill: 'url(#steel)' }, g);
+    el('ellipse', { cx: 0, cy: f2(-E), rx: 1.1, ry: f2(Ln * 0.052), fill: '#000' }, g);
+    const e = -E;
+    G.curlA = el('path', { class: 'thread', d: `M0,${f2(e)} C-10,${f2(e - 9)} -30,${f2(e - 11)} -38,${f2(e - 1)} C-46,${f2(e + 9)} -39,${f2(e + 22)} -28,${f2(e + 16)} C-18,${f2(e + 10)} -22,${f2(e - 5)} -40,${f2(e - 8)} C-52,${f2(e - 10)} -64,${f2(e - 4)} -74,${f2(e + 5)}` }, g);
+    G.curlB = el('path', { class: 'thread', d: `M1,${f2(e + 3)} C14,${f2(e + 6)} 30,${f2(e + 9)} 50,${f2(e + 6)}` }, g);
+    for (const c of [G.curlA, G.curlB]) {
+      c.L = c.getTotalLength();
+      c.setAttribute('stroke-dasharray', f2(c.L) + ' ' + f2(c.L + 10));
+      c.setAttribute('stroke-dashoffset', f2(c.L));
+      c.setAttribute('visibility', 'hidden');
+    }
+    const hit = el('rect', { class: 'hit', x: -9, y: f2(-Ln - 6), width: 18, height: f2(Ln + 10), fill: 'transparent' }, g);
+    const fire = () => { if (state.t >= T.ret1) addHop('w', 6, 0, 1); };
+    hit.addEventListener('pointerenter', fire);
+    hit.addEventListener('pointerdown', fire);
+    G.needleG = g;
+  }
+
+  /* ---------- build: dress form ---------- */
+  function mirror(d) { return d.replace(/(-?\d*\.?\d+),(-?\d*\.?\d+)/g, (_, x, y) => (-parseFloat(x)) + ',' + y); }
+  function buildMannequin() {
+    const g = $('#mannequin');
+    g.setAttribute('transform', `translate(500 ${G.manY})`);
+    const body = 'M0,-2 C5,-2 8,0 8,4 L8,16 C9,22 18,26 34,29 C48,32 55,40 54,52 C53,62 48,68 47,78 C46,90 51,100 50,112 C49,124 38,134 37,146 C36,158 48,170 52,184 C55,194 54,202 50,206 C34,210 14,211 0,211';
+    const seam = 'M22,30 C30,60 26,95 28,112 C30,130 22,138 22,148 C22,165 30,185 32,208';
+    const tape = 'M-37,146 C-15,151 15,151 37,146';
+    const stand = 'M0,211 L0,246 M0,246 L-36,260 M0,246 L36,260 M0,246 L0,262';
+    const W = T.man1 - T.man0;
+    const defs = [
+      { d: body, draw: [T.man0, T.man0 + W * 0.85], erode: [T.spawn0, T.spawn1], src: 1 },
+      { d: mirror(body), draw: [T.man0, T.man0 + W * 0.85], erode: [T.spawn0, T.spawn1], src: 1 },
+      { d: seam, draw: [T.man0 + 0.35, T.man1], erode: [T.spawn0 + 0.1, T.spawn1], src: 0.6 },
+      { d: mirror(seam), draw: [T.man0 + 0.35, T.man1], erode: [T.spawn0 + 0.1, T.spawn1], src: 0.6 },
+      { d: tape, draw: [T.man0 + 0.6, T.man1], erode: [T.spawn0 + 0.35, T.spawn0 + 0.6], src: 0.4 },
+      { d: stand, draw: [T.man0 + 0.45, T.man1], erode: [T.spawn0, T.spawn1], fadeOnly: true },
+    ];
+    G.man = defs.map((o) => {
+      const p = el('path', { d: o.d, class: 'man', visibility: 'hidden' }, g);
+      return Object.assign(o, { el: p, len: p.getTotalLength() });
+    });
+    G.finial = el('circle', { cx: 0, cy: -8, r: 3.6, fill: 'none', stroke: '#c8ccd2', 'stroke-width': 1.4, opacity: 0 }, g);
+  }
+
+  /* ---------- build: pearls ---------- */
+  function buildPearls() {
+    const rnd = mulberry32(20261129);
+    const sc = 3, pad = 12;
+    const x0 = G.cout[0].x - pad, x1 = G.cout[6].x + G.cout[6].w + pad;
+    const yTop = G.YC - G.fs2 * 0.85, yBot = G.YC + 4;
+    const cw = Math.ceil((x1 - x0) * sc), ch = Math.ceil((yBot - yTop) * sc);
+    const oc = document.createElement('canvas');
+    oc.width = cw; oc.height = ch;
+    const c = oc.getContext('2d', { willReadFrequently: true });
+    c.font = `400 ${G.fs2 * sc}px ${FONT}`;
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#fff';
+    const per = G.cout.map((L) => {
+      c.clearRect(0, 0, cw, ch);
+      c.fillText(L.ch, (L.x - x0) * sc, (G.YC - yTop) * sc);
+      const d = c.getImageData(0, 0, cw, ch).data, pts = [];
+      for (let y = 0; y < ch; y += 2) for (let x = 0; x < cw; x += 2) if (d[(y * cw + x) * 4 + 3] > 140) pts.push([x0 + x / sc, yTop + y / sc]);
+      return pts;
+    });
+    const TOTAL = 230;
+    const sum = per.reduce((s, p) => s + p.length, 0) || 1;
+    const targets = [];
+    per.forEach((pts, j) => {
+      const want = Math.round(TOTAL * pts.length / sum);
+      for (let i = pts.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); const tmp = pts[i]; pts[i] = pts[k]; pts[k] = tmp; }
+      const acc = [], r2 = 2.6 * 2.6;
+      for (const p of pts) {
+        if (acc.length >= want) break;
+        let ok = true;
+        for (const q of acc) { const dx = q[0] - p[0], dy = q[1] - p[1]; if (dx * dx + dy * dy < r2) { ok = false; break; } }
+        if (ok) acc.push(p);
+      }
+      acc.forEach((p) => targets.push({ x: p[0], y: p[1], j }));
+    });
+
+    const srcs = G.man.filter((m) => m.src);
+    const totalW = srcs.reduce((s, m) => s + m.len * m.src, 0);
+    const spawns = targets.map(() => {
+      let r = rnd() * totalW, s = srcs[0];
+      for (const m of srcs) { const w = m.len * m.src; if (r < w) { s = m; break; } r -= w; }
+      const f = rnd();
+      const pt = s.el.getPointAtLength(f * s.len);
+      return { x: 500 + pt.x, y: G.manY + pt.y, ts: lerp(s.erode[0], s.erode[1], f) };
+    });
+    spawns.sort((a, b) => a.x - b.x);
+    targets.sort((a, b) => a.x - b.x);
+    G.pearls = targets.map((tg, k) => {
+      const sp = spawns[k];
+      const depart = sp.ts + 0.14 + rnd() * 0.3;
+      const dur = 0.95 + rnd() * 0.5;
+      const side = Math.sign(sp.x - 500) || (rnd() < 0.5 ? -1 : 1);
+      return {
+        P: [[sp.x, sp.y], [sp.x + side * (30 + rnd() * 70), sp.y + (rnd() - 0.5) * 50],
+            [tg.x + (rnd() - 0.5) * 30, tg.y + (sp.y > tg.y ? 1 : -1) * (25 + rnd() * 35)], [tg.x, tg.y]],
+        spawn: sp.ts, depart, dur, arrive: depart + dur,
+        r: 1.45 + rnd() * 0.85, ph: rnd() * 6.283, glint: rnd() < 0.14,
+        fade: Math.max(G.cout[tg.j].rs + 0.05, depart + dur + 0.12),
+      };
+    });
+
+    const mr = mulberry32(99);
+    G.motes = Array.from({ length: 12 }, () => ({
+      x0: 60 + mr() * 880, y0: mr() * 900, v: 5 + mr() * 9, sw: 0.3 + mr() * 0.5,
+      ph: mr() * 6.283, a: 0.1 + mr() * 0.14, r: 1 + mr() * 1.1,
+    }));
+
+    const s = document.createElement('canvas');
+    s.width = s.height = 64;
+    const g = s.getContext('2d');
+    const rg = g.createRadialGradient(25, 23, 1, 32, 32, 32);
+    rg.addColorStop(0, '#ffffff');
+    rg.addColorStop(0.3, '#f5f2ec');
+    rg.addColorStop(0.72, '#b9bdc4');
+    rg.addColorStop(0.9, 'rgba(150,155,165,0.5)');
+    rg.addColorStop(1, 'rgba(150,155,165,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(32, 32, 32, 0, Math.PI * 2); g.fill();
+    G.sprite = s;
+  }
+
+  /* ---------- canvas ---------- */
+  const stage = $('#stage'), cv = $('#fx'), ctx = cv.getContext('2d');
+  let cvK = 1;
+  function sizeCanvas() {
+    const r = stage.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    cvK = (r.width / VB.w) * dpr;
+  }
+
+  /* ---------- render ---------- */
+  function setDraw(p, L, d) {
+    if (d < 0.05) { p.setAttribute('visibility', 'hidden'); return; }
+    p.setAttribute('visibility', 'visible');
+    p.setAttribute('stroke-dashoffset', f2(L - d));
+  }
+
+  function renderMark(t) {
+    const amb = state.amb;
+    const sheenX = -520 + ((amb % 7) / 7) * 1750;
+    const gt = `translate(${f2(sheenX)} 0)`;
+    $('#silk').setAttribute('gradientTransform', gt);
+    $('#silkText').setAttribute('gradientTransform', `translate(${f2(sheenX - 120)} ${f2(G.YW - 120)})`);
+
+    const p0 = easeInOutCubic(clamp01((t - T.weave0) / T.weaveDur));
+    for (const s of G.strands) {
+      const p = easeInOutCubic(clamp01((t - T.weave0 - s.rank * 0.14) / T.weaveDur));
+      const d = p * (s.Lm + s.Lo);
+      setDraw(s.main, s.Lm, Math.min(d, s.Lm));
+      setDraw(s.over, s.Lo, clamp(d - s.Lm, 0, s.Lo));
+    }
+    for (const b of G.backs) setDraw(b.el, b.Lo, clamp(p0 * (b.Lm + b.Lo) - b.Lm, 0, b.Lo));
+
+    const hs = hopStart('m', 0);
+    let x = spring(t - hs.st).x * hs.k;
+    for (const e of state.extras) if (e.kind === 'm') x += spring(state.amb - e.start).x * e.k;
+    const y = -SP.h * G.capH * x;
+    const sc = (0.965 + 0.035 * easeOutCubic(clamp01(t / 1.8))) * (1 + 0.014 * x);
+    const [cx, cy] = G.RC;
+    const m = $('#mark');
+    m.setAttribute('transform', `translate(0 ${f2(y)}) translate(${cx} ${f2(cy)}) scale(${sc.toFixed(4)}) translate(${-cx} ${f2(-cy)})`);
+    m.setAttribute('opacity', smooth(0, 0.4, t).toFixed(3));
+  }
+
+  function renderWord(t) {
+    G.letters.forEach((L, i) => {
+      if (L.slot) return;
+      const p = easeOutCubic(clamp01((t - L.rs) / 0.6));
+      const h = hop('w', i, t);
+      const span = G.capH + 60;
+      L.clip.setAttribute('y', f2(G.YW + 12 - span * p));
+      L.clip.setAttribute('height', f2(span * p));
+      L.text.setAttribute('opacity', clamp01(p * 1.5).toFixed(3));
+      const rise = (1 - p) * 12;
+      L.g.setAttribute('transform', `translate(0 ${f2(rise + h.y)}) translate(${f2(L.cx)} ${G.YW}) scale(${h.sx.toFixed(4)} ${h.sy.toFixed(4)}) translate(${f2(-L.cx)} ${-G.YW})`);
+    });
+  }
+
+  function renderCouture(t) {
+    G.cout.forEach((L, j) => {
+      const p = easeOutCubic(clamp01((t - L.rs) / 0.7));
+      const h = hop('c', j, t);
+      L.text.setAttribute('opacity', p.toFixed(3));
+      const rise = (1 - p) * 6;
+      L.g.setAttribute('transform', `translate(0 ${f2(rise + h.y)}) translate(${f2(L.cx)} ${f2(G.YC)}) scale(${h.sx.toFixed(4)} ${h.sy.toFixed(4)}) translate(${f2(-L.cx)} ${f2(-G.YC)})`);
+    });
+  }
+
+  function threadPath(a, b) {
+    const pts = [];
+    // the thread lies along the needle's own track, so the seam reads as a running stitch
+    for (let s = a; s < b; s += 1 / 110) pts.push(needlePos(s));
+    pts.push(needlePos(b));
+    return pts.length > 1 ? pd(pts) : '';
+  }
+
+  function renderNeedle(t) {
+    const st = needleState(t);
+    const th1 = $('#thread1'), th2 = $('#thread2');
+    if (!st) {
+      G.needleG.setAttribute('visibility', 'hidden');
+      th1.setAttribute('visibility', 'hidden'); th2.setAttribute('visibility', 'hidden');
+      return;
+    }
+    let { x, y, a } = st, sx = 1, sy = 1;
+    if (t >= T.ret1) { const h = hop('w', 6, t); y += h.y; sx = h.sx; sy = h.sy; a -= h.x * 4; }
+    G.needleG.setAttribute('visibility', 'visible');
+    G.needleG.setAttribute('opacity', smooth(T.in0, T.in0 + 0.25, t).toFixed(3));
+    G.needleG.setAttribute('transform', `translate(${f2(x)} ${f2(y)}) rotate(${f2(a)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`);
+
+    const cp = clamp01((t - T.curl0) / (T.curl1 - T.curl0));
+    setDraw(G.curlA, G.curlA.L, easeInOutCubic(clamp01(cp * 1.25)) * G.curlA.L);
+    setDraw(G.curlB, G.curlB.L, easeOutCubic(clamp01(cp * 1.6 - 0.6)) * G.curlB.L);
+
+    if (t >= T.ret1) {
+      th1.setAttribute('visibility', 'hidden'); th2.setAttribute('visibility', 'hidden');
+      return;
+    }
+    let tail = T.in0;
+    if (t > T.stitch1) tail = lerp(T.in0, t, easeInCubic(clamp01((t - T.stitch1) / (T.ret1 - T.stitch1))));
+    const e1 = Math.min(t, T.stitch0);
+    if (tail < e1 - 0.005) { th1.setAttribute('d', threadPath(tail, e1)); th1.setAttribute('visibility', 'visible'); }
+    else th1.setAttribute('visibility', 'hidden');
+    const s2 = Math.max(tail, T.stitch0);
+    if (t > s2 + 0.005) { th2.setAttribute('d', threadPath(s2, t)); th2.setAttribute('visibility', 'visible'); }
+    else th2.setAttribute('visibility', 'hidden');
+  }
+
+  function renderMannequin(t) {
+    for (const m of G.man) {
+      const b = easeInOutCubic(clamp01((t - m.draw[0]) / (m.draw[1] - m.draw[0]))) * m.len;
+      const a = m.fadeOnly ? 0 : clamp01((t - m.erode[0]) / (m.erode[1] - m.erode[0])) * m.len;
+      if (b - a < 0.5) { m.el.setAttribute('visibility', 'hidden'); continue; }
+      m.el.setAttribute('visibility', 'visible');
+      m.el.setAttribute('stroke-dasharray', `0 ${f2(a)} ${f2(b - a)} ${f2(m.len * 2)}`);
+      const fade = m.fadeOnly ? 1 - smooth(m.erode[0], m.erode[1], t) : 1 - 0.35 * smooth(m.erode[0], m.erode[1], t);
+      m.el.setAttribute('opacity', (0.85 * fade).toFixed(3));
+    }
+    G.finial.setAttribute('opacity', (0.85 * smooth(T.man0, T.man0 + 0.4, t) * (1 - smooth(T.spawn0, T.spawn0 + 0.4, t))).toFixed(3));
+  }
+
+  function renderFx(t) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(cvK, 0, 0, cvK, -VB.x * cvK, -VB.y * cvK);
+    const amb = state.amb, spr = G.sprite;
+
+    const span = VB.h + 40;
+    const settle = t > END - 0.5 ? 0.6 : 1;
+    for (const m of G.motes) {
+      const y = VB.y - 20 + (((m.y0 - amb * m.v) % span) + span) % span;
+      const x = m.x0 + Math.sin(amb * m.sw + m.ph) * 8;
+      const a = m.a * settle * (0.55 + 0.45 * Math.sin(amb * 2.2 + m.ph));
+      if (a <= 0.01) continue;
+      ctx.globalAlpha = a;
+      ctx.drawImage(spr, x - m.r, y - m.r, m.r * 2, m.r * 2);
+    }
+
+    if (t >= T.spawn0 - 0.01) {
+      for (const p of G.pearls) {
+        if (t < p.spawn || t > p.fade + 0.75) continue;
+        let r = p.r * easeOutBack(clamp01((t - p.spawn) / 0.25));
+        let pos = p.P[0];
+        if (t >= p.depart) {
+          const u = clamp01((t - p.depart) / p.dur);
+          pos = bez(p.P, easeInOutCubic(u));
+          r *= 1 + 0.35 * Math.sin(Math.PI * u);
+        }
+        const f = smooth(p.fade, p.fade + 0.6, t);
+        let a = (1 - f) * (0.84 + 0.16 * Math.sin(amb * 6 + p.ph));
+        r *= 1 - 0.45 * f;
+        if (a <= 0.01 || r <= 0.05) continue;
+        ctx.globalAlpha = a;
+        ctx.drawImage(spr, pos[0] - r, pos[1] - r, r * 2, r * 2);
+        if (p.glint && t > p.arrive && t < p.arrive + 0.5) {
+          const gq = Math.sin(Math.PI * (t - p.arrive) / 0.5);
+          const len = r * 4.2 * gq;
+          ctx.globalAlpha = 0.85 * gq * (1 - f);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          ctx.moveTo(pos[0] - len, pos[1]); ctx.lineTo(pos[0] + len, pos[1]);
+          ctx.moveTo(pos[0], pos[1] - len); ctx.lineTo(pos[0], pos[1] + len);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- UI ---------- */
+  const ui = {};
+  let lastScrubVal = -1, lastCue = -1;
+  function setRangeFill(inp) {
+    const p = ((inp.value - inp.min) / (inp.max - inp.min)) * 100;
+    inp.style.setProperty('--p', p + '%');
+  }
+  function renderUI(t) {
+    if (!state.scrubbing && Math.abs(lastScrubVal - t) > 0.004) {
+      ui.scrub.value = t.toFixed(2);
+      setRangeFill(ui.scrub);
+      lastScrubVal = t;
+      ui.time.textContent = `${t.toFixed(2)} / ${END.toFixed(2)} s`;
+    }
+    let ci = 0;
+    for (let i = 0; i < CUES.length; i++) if (t >= CUES[i][0]) ci = i;
+    if (ci !== lastCue) {
+      ui.cueBtns.forEach((b, i) => b.classList.toggle('on', i === ci));
+      const tickOn = t >= T.hop0 ? 3 : t >= T.man0 ? 2 : t >= T.stitch0 ? 1 : 0;
+      ui.tickBtns.forEach((b, i) => b.classList.toggle('on', i === tickOn));
+      lastCue = ci;
+    }
+    // live dot on the spring plot follows the W
+    let tau = t - hopStart('w', 0).st;
+    for (const e of state.extras) if (e.kind === 'w' && e.i === 0) tau = state.amb - e.start;
+    if (tau > 0 && tau < 1.6) {
+      const x = spring(tau).x;
+      ui.dot.setAttribute('cx', f2(8 + 244 * tau / 1.6));
+      ui.dot.setAttribute('cy', f2(70 - 44 * x));
+      ui.dot.setAttribute('visibility', 'visible');
+    } else ui.dot.setAttribute('visibility', 'hidden');
+  }
+
+  function drawPlot() {
+    const pts = [];
+    for (let i = 0; i <= 160; i++) {
+      const tau = (i / 160) * 1.6;
+      pts.push([8 + 244 * i / 160, 70 - 44 * spring(tau).x]);
+    }
+    const d = pd(pts);
+    ui.curve.setAttribute('d', d);
+    ui.area.setAttribute('d', d + 'L252,70L8,70Z');
+    const peakMs = Math.round(1000 * Math.atan(Math.sqrt(1 - SP.z * SP.z) / SP.z) / SP.wd);
+    ui.stats.textContent = `peak ${peakMs} ms · landing dip ${Math.round(SP.dip * 100)}% · settles ${SP.settle.toFixed(2)} s`;
+  }
+
+  function syncFields() {
+    ui.fFreq.value = SP.f; ui.fDamp.value = SP.z; ui.fHeight.value = SP.h; ui.fStagger.value = SP.stagger;
+    ui.oFreq.textContent = SP.f.toFixed(2) + ' Hz';
+    ui.oDamp.textContent = 'ζ ' + SP.z.toFixed(2);
+    ui.oHeight.textContent = Math.round(SP.h * 100) + '% cap';
+    ui.oStagger.textContent = Math.round(SP.stagger * 1000) + ' ms';
+    [ui.fFreq, ui.fDamp, ui.fHeight, ui.fStagger].forEach(setRangeFill);
+    let match = null;
+    for (const k in PRESETS) {
+      const p = PRESETS[k];
+      if (Math.abs(p.f - SP.f) < 1e-6 && Math.abs(p.z - SP.z) < 1e-6 && Math.abs(p.h - SP.h) < 1e-6 && Math.abs(p.stagger - SP.stagger) < 1e-6) match = k;
+    }
+    document.querySelectorAll('#presets button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === match)));
+  }
+
+  function onSpringChange() {
+    updateSpring();
+    ui.scrub.max = END.toFixed(2);
+    layoutTicks();
+    syncFields();
+    drawPlot();
+    lastScrubVal = -1;
+  }
+
+  function layoutTicks() {
+    ui.tickBtns.forEach((b, i) => {
+      const frac = TICKS[i][0] / END;
+      b.style.left = `calc(7px + (100% - 14px) * ${frac.toFixed(4)})`;
+    });
+  }
+
+  function syncPlay() {
+    ui.play.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
+    ui.playIcon.innerHTML = state.playing
+      ? '<rect x="4" y="3" width="2.6" height="10" rx="0.6"/><rect x="9.4" y="3" width="2.6" height="10" rx="0.6"/>'
+      : '<path d="M5 3.2v9.6a.6.6 0 0 0 .92.5l7.3-4.8a.6.6 0 0 0 0-1L5.92 2.7A.6.6 0 0 0 5 3.2z"/>';
+  }
+  function seek(t, play) {
+    state.t = clamp(t, 0, END);
+    state.extras = [];
+    if (play != null) state.playing = play;
+    lastScrubVal = -1;
+    syncPlay();
+  }
+  function replay() { seek(0, true); }
+  function togglePlay() {
+    if (!state.playing && state.t >= END - 0.001) { replay(); return; }
+    state.playing = !state.playing;
+    syncPlay();
+  }
+
+  function buildUI() {
+    Object.assign(ui, {
+      scrub: $('#scrub'), time: $('#time'), play: $('#play'), playIcon: $('#playIcon'),
+      curve: $('#plotCurve'), area: $('#plotArea'), dot: $('#plotDot'), stats: $('#stats'),
+      fFreq: $('#fFreq'), fDamp: $('#fDamp'), fHeight: $('#fHeight'), fStagger: $('#fStagger'),
+      oFreq: $('#oFreq'), oDamp: $('#oDamp'), oHeight: $('#oHeight'), oStagger: $('#oStagger'),
+    });
+    $('#replay').addEventListener('click', replay);
+    ui.play.addEventListener('click', togglePlay);
+    $('#hopBtn').addEventListener('click', hopWave);
+
+    ui.scrub.addEventListener('input', () => {
+      state.scrubbing = true;
+      state.playing = false;
+      state.t = parseFloat(ui.scrub.value);
+      state.extras = [];
+      setRangeFill(ui.scrub);
+      ui.time.textContent = `${state.t.toFixed(2)} / ${END.toFixed(2)} s`;
+      syncPlay();
+    });
+    ui.scrub.addEventListener('change', () => { state.scrubbing = false; lastScrubVal = state.t; });
+
+    const ticks = $('#ticks');
+    ui.tickBtns = TICKS.map(([t, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tick'; b.textContent = label;
+      b.addEventListener('click', () => seek(t, true));
+      ticks.appendChild(b);
+      return b;
+    });
+    const cues = $('#cues');
+    ui.cueBtns = CUES.map(([t, label]) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cue';
+      b.innerHTML = `<span class="t">${t.toFixed(2)}</span><span></span>`;
+      b.lastChild.textContent = label;
+      b.addEventListener('click', () => seek(t, true));
+      li.appendChild(b); cues.appendChild(li);
+      return b;
+    });
+
+    const bindField = (inp, key) => inp.addEventListener('input', () => { SP[key] = parseFloat(inp.value); onSpringChange(); });
+    bindField(ui.fFreq, 'f'); bindField(ui.fDamp, 'z'); bindField(ui.fHeight, 'h'); bindField(ui.fStagger, 'stagger');
+    document.querySelectorAll('#presets button').forEach((b) => b.addEventListener('click', () => {
+      Object.assign(SP, PRESETS[b.dataset.preset]);
+      onSpringChange();
+      hopWave();
+    }));
+    document.querySelectorAll('#speeds button').forEach((b) => b.addEventListener('click', () => {
+      state.speed = parseFloat(b.dataset.speed);
+      document.querySelectorAll('#speeds button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    $('#mark').addEventListener('pointerenter', () => { if (state.t > T.weave0 + T.weaveDur) addHop('m', 0, 0, 0.6); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' && e.key !== 'r' && e.key !== 'h') return;
+      if (e.key === 'r' || e.key === 'R') { replay(); e.preventDefault(); }
+      else if (e.key === 'h' || e.key === 'H') { hopWave(); e.preventDefault(); }
+      else if (e.key === ' ' && tag !== 'BUTTON') { togglePlay(); e.preventDefault(); }
+    });
+
+    onSpringChange();
+  }
+
+  function render() {
+    const t = state.t;
+    renderMark(t);
+    renderMannequin(t);
+    renderWord(t);
+    renderCouture(t);
+    renderNeedle(t);
+    renderFx(t);
+    renderUI(t);
+  }
+
+  let last = 0;
+  function loop(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    state.amb += dt;
+    if (state.playing && !state.scrubbing) {
+      state.t += dt * state.speed;
+      if (state.t >= END) { state.t = END; state.playing = false; syncPlay(); }
+    }
+    if (state.extras.length) state.extras = state.extras.filter((e) => state.amb - e.start < SP.dur + 0.05);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  async function init() {
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.race([
+          Promise.all([document.fonts.load('400 100px Montserrat'), document.fonts.load('500 12px Montserrat')]),
+          new Promise((r) => setTimeout(r, 2500)),
+        ]);
+      }
+    } catch (e) { /* fall back to system sans */ }
+    updateSpring();
+    layout();
+    buildMark();
+    VB.y = Math.floor(G.markTop - 50);
+    VB.h = 990 - VB.y;
+    $('#svg').setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+    stage.style.aspectRatio = `${VB.w} / ${VB.h}`;
+    buildMannequin();
+    buildWord();
+    buildCouture();
+    buildNeedle();
+    buildPearls();
+    buildUI();
+    sizeCanvas();
+    if (window.ResizeObserver) new ResizeObserver(sizeCanvas).observe(stage);
+    else window.addEventListener('resize', sizeCanvas);
+    state.t = reduceMotion ? END : 0;
+    state.playing = !reduceMotion;
+    syncPlay();
+    window.wcSeek = (t) => { state.t = t; state.playing = false; render(); };
+    requestAnimationFrame(loop);
+  }
+  init();
+})();
+</script>
