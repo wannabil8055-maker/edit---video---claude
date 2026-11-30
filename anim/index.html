@@ -1,0 +1,407 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>WANSYE IRAAB Couture — logo animation</title>
+<style>
+  html, body { margin: 0; background: #0A0A0A; }
+  canvas { display: block; max-width: 100vw; max-height: 100vh; margin: auto; }
+</style>
+<script src="node_modules/d3-array/dist/d3-array.min.js"></script>
+<script src="node_modules/d3-geo/dist/d3-geo.min.js"></script>
+<script src="node_modules/topojson-client/dist/topojson-client.min.js"></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+const Q = new URLSearchParams(location.search);
+const SS = +(Q.get('ss') || 1);            // supersampling factor
+const W = (+(Q.get('w') || 1920)) * SS;
+const H = (+(Q.get('h') || 1080)) * SS;
+const FPS = 60;
+const DUR = 13.0;
+const FRAMES = Math.round(FPS * DUR);
+const M = Math.min(W, H);
+const U = M / 1080;                         // 1 unit = 1px at 1080p
+const BG = '#0A0A0A';
+const KL = [101.6869, 3.1390];              // Kuala Lumpur, Malaysia
+
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext('2d');
+
+// ---------------------------------------------------------------------------
+// Easing / helpers
+// ---------------------------------------------------------------------------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const inOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const inOutQuart = x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;
+const inOutSine = x => -(Math.cos(Math.PI * x) - 1) / 2;
+const outCubic = x => 1 - Math.pow(1 - x, 3);
+const outQuint = x => 1 - Math.pow(1 - x, 5);
+const smooth = (t, a, b) => { const x = seg(t, a, b); return x * x * (3 - 2 * x); };
+const white = a => `rgba(255,255,255,${a})`;
+
+// ---------------------------------------------------------------------------
+// Assets
+// ---------------------------------------------------------------------------
+let land, malaysia, couture, coutureImg, L = {};
+const maskCanvas = document.createElement('canvas');
+const mctx = maskCanvas.getContext('2d');
+const wordCanvas = document.createElement('canvas');
+const wctx = wordCanvas.getContext('2d');
+let maskK = -1;
+
+async function load() {
+  const serif = new FontFace('LogoSerif', 'url(fonts/cormorant-garamond-latin-500-normal.woff)');
+  document.fonts.add(await serif.load());
+  const [landTopo, ctryTopo, cj] = await Promise.all([
+    fetch('node_modules/world-atlas/land-50m.json').then(r => r.json()),
+    fetch('node_modules/world-atlas/countries-50m.json').then(r => r.json()),
+    fetch('couture.json').then(r => r.json()),
+  ]);
+  land = topojson.feature(landTopo, landTopo.objects.land);
+  malaysia = topojson.feature(ctryTopo, {
+    type: 'GeometryCollection',
+    geometries: ctryTopo.objects.countries.geometries.filter(g => g.id === '458'),
+  });
+  couture = cj;
+  coutureImg = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = 'couture.png'; });
+  // the PNG is a white-on-black luminance mask -> convert to white with alpha
+  const tmp = document.createElement('canvas'); tmp.width = cj.w; tmp.height = cj.h;
+  const t = tmp.getContext('2d'); t.drawImage(coutureImg, 0, 0);
+  const id = t.getImageData(0, 0, cj.w, cj.h);
+  for (let i = 0; i < id.data.length; i += 4) { const v = id.data[i]; id.data[i] = id.data[i+1] = id.data[i+2] = 255; id.data[i+3] = v; }
+  t.putImageData(id, 0, 0);
+  coutureImg = tmp;
+  maskCanvas.width = wordCanvas.width = cj.w;
+  maskCanvas.height = wordCanvas.height = cj.h;
+  layout();
+}
+
+// ---------------------------------------------------------------------------
+// Final logo layout (mirrors the reference lock-up proportions)
+// ---------------------------------------------------------------------------
+function layout() {
+  const logoW = Math.min(W * 0.80, H * 0.95);
+  const spacingEm = 0.035;
+  const measure = fs => {
+    ctx.font = `500 ${fs}px LogoSerif`;
+    ctx.letterSpacing = `${fs * spacingEm}px`;
+    const sp = fs * spacingEm;
+    const wl = ctx.measureText('WANSYE').width - sp;
+    const wr = ctx.measureText('IRAAB').width - sp;
+    const cap = ctx.measureText('H').actualBoundingBoxAscent;
+    return { wl, wr, cap, sp };
+  };
+  let m = measure(100);
+  const lineAt100 = m.wl + m.wr + 2 * 0.36 * m.cap + 0.16 * m.cap;
+  const fs = 100 * logoW / lineAt100;
+  m = measure(fs);
+  const cap = m.cap, gap = 0.36 * cap, nw = 0.16 * cap;
+  const lineW = m.wl + m.wr + 2 * gap + nw;
+  const left = W / 2 - lineW / 2;
+  const needleX = left + m.wl + gap + nw / 2;
+
+  const pad = 40;
+  const cInkW = 0.45 * lineW;
+  const k = cInkW / (couture.w - 2 * pad);
+  const cInkH = (couture.h - 2 * pad) * k;
+  const topGap = 0.50 * cap;
+  const needleAbove = 1.85 * cap, needleBelow = 0.22 * cap;
+  // centre the whole block vertically
+  const blockTop = -(cap + needleAbove);
+  const blockBot = topGap + cInkH;
+  const baseline = H / 2 - (blockTop + blockBot) / 2;
+
+  const tipY = baseline + needleBelow;
+  const len = needleBelow + cap + needleAbove;
+  const eyeL = 0.80 * cap;
+  const eyeC = len - nw * 0.55 - 0.16 * cap - eyeL / 2;   // from tip, upwards
+  L = {
+    fs, cap, gap, nw, lineW, left, needleX, baseline, spacing: m.sp,
+    wl: m.wl, wr: m.wr,
+    tip: [needleX, tipY], len, eyeL, eyeC, eyeHW: nw * 0.17,
+    eye: [needleX, tipY - eyeC],
+    cK: k,
+    cX: W / 2 + 0.015 * lineW - couture.w * k / 2,
+    cY: baseline + topGap - pad * k,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Pin -> needle morphing shape. Tip at origin, shape extends to -y.
+// ---------------------------------------------------------------------------
+function pinHW(y, h) {
+  const R = 0.37 * h, Hc = h - R;
+  const yt = (Hc * Hc - R * R) / Hc;
+  const xt = R * Math.sqrt(Hc * Hc - R * R) / Hc;
+  if (y <= yt) return xt * y / yt;
+  return Math.sqrt(Math.max(0, R * R - (y - Hc) ** 2));
+}
+function needleHW(y) {
+  const w = L.nw / 2, len = L.len, taper = 0.26 * len;
+  let x;
+  if (y < taper) { const u = y / taper; x = w * (1 - Math.pow(1 - u, 1.9)); }
+  else if (y > len - w) x = Math.sqrt(Math.max(0, w * w - (y - (len - w)) ** 2));
+  else x = w;
+  // subtle swelling around the eye, like a real needle
+  const d = (y - L.eyeC) / (L.eyeL * 0.75);
+  return x * (1 + 0.16 * Math.exp(-d * d));
+}
+function shapePath(m, pinH) {
+  const N = 160;
+  const h = lerp(pinH, L.len, m);
+  // the head narrows a little faster than the body stretches
+  const mw = inOutSine(clamp(m * 1.15));
+  const ptsL = [];
+  for (let i = 0; i <= N; i++) {
+    const s = i / N;
+    const hw = lerp(pinHW(s * pinH, pinH), needleHW(s * L.len), mw);
+    ptsL.push([hw, -s * h]);
+  }
+  const p = new Path2D();
+  p.moveTo(0, 0);
+  for (let i = 1; i <= N; i++) p.lineTo(-ptsL[i][0], ptsL[i][1]);
+  for (let i = N; i >= 1; i--) p.lineTo(ptsL[i][0], ptsL[i][1]);
+  p.closePath();
+  // hole: pin's round hole -> needle's slot eye
+  const R = 0.37 * pinH, Hc = pinH - R, r = 0.40 * R;
+  const hy = lerp(Hc, L.eyeC, m), hh = lerp(r, L.eyeL / 2, m), hw = lerp(r, L.eyeHW, mw);
+  p.roundRect(-hw, -hy - hh, 2 * hw, 2 * hh, Math.min(hw, hh));
+  return p;
+}
+function drawShape(x, y, m, pinH, tilt, sx, alpha, outline) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.scale(sx, 1);
+  const p = shapePath(m, pinH);
+  if (outline > 0) {
+    ctx.strokeStyle = BG; ctx.lineJoin = 'round';
+    ctx.lineWidth = 7 * U * outline / Math.max(sx, 0.2);
+    ctx.globalAlpha = alpha; ctx.stroke(p);
+  }
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill(p, 'evenodd');
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------
+// Thread
+// ---------------------------------------------------------------------------
+function cubicPts(p0, p1, p2, p3, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = 1 - t;
+    out.push([
+      a*a*a*p0[0] + 3*a*a*t*p1[0] + 3*a*t*t*p2[0] + t*t*t*p3[0],
+      a*a*a*p0[1] + 3*a*a*t*p1[1] + 3*a*t*t*p2[1] + t*t*t*p3[1],
+    ]);
+  }
+  return out;
+}
+function strokePts(pts, frac, lw, alpha) {
+  const n = Math.max(1, Math.floor((pts.length - 1) * frac));
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i <= n; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.strokeStyle = white(alpha); ctx.lineWidth = lw;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+function threadTo(T, t) {
+  const E = L.eye, cap = L.cap;
+  const dx = T[0] - E[0], dy = T[1] - E[1];
+  const sway = Math.sin(t * 2.1) * 0.10 * cap;
+  return cubicPts(
+    E,
+    [E[0] - 0.55 * cap + dx * 0.05, E[1] + 0.25 * cap],            // leaves the eye sideways
+    [T[0] - dx * 0.18 + sway, T[1] - Math.max(0.6 * cap, dy * 0.35)], // drops onto the pen tip
+    T, 80);
+}
+
+// ---------------------------------------------------------------------------
+// Couture reveal mask (incremental pen path)
+// ---------------------------------------------------------------------------
+function updateMask(k) {
+  const pts = couture.pts;
+  if (k < maskK) { mctx.clearRect(0, 0, maskCanvas.width, maskCanvas.height); maskK = -1; }
+  mctx.strokeStyle = '#fff'; mctx.fillStyle = '#fff';
+  mctx.lineCap = 'round'; mctx.lineJoin = 'round';
+  mctx.lineWidth = couture.halfStroke * 2 * 1.7 + 3;
+  for (let i = Math.max(1, maskK); i <= k; i++) {
+    const a = pts[i - 1], b = pts[i];
+    mctx.beginPath();
+    if (b[2]) { mctx.arc(b[0], b[1], mctx.lineWidth / 2, 0, 7); mctx.fill(); continue; }
+    mctx.moveTo(a[0], a[1]); mctx.lineTo(b[0], b[1]); mctx.stroke();
+  }
+  if (maskK < 0 && k >= 0) { mctx.beginPath(); mctx.arc(pts[0][0], pts[0][1], mctx.lineWidth / 2, 0, 7); mctx.fill(); }
+  maskK = Math.max(maskK, k);
+  wctx.clearRect(0, 0, wordCanvas.width, wordCanvas.height);
+  wctx.globalCompositeOperation = 'source-over';
+  wctx.drawImage(maskCanvas, 0, 0);
+  wctx.globalCompositeOperation = 'source-in';
+  wctx.drawImage(coutureImg, 0, 0);
+  wctx.globalCompositeOperation = 'source-over';
+}
+const cToScreen = p => [L.cX + p[0] * L.cK, L.cY + p[1] * L.cK];
+
+// ---------------------------------------------------------------------------
+// Frame
+// ---------------------------------------------------------------------------
+const projection = d3.geoOrthographic().clipAngle(90).precision(0.3);
+const path = d3.geoPath(projection, ctx);
+const graticule = d3.geoGraticule10();
+
+function renderFrame(f) {
+  const t = f / FPS;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2, cy = H / 2;
+  const R0 = M * 0.30;
+
+  // ---- globe rotation (already in motion at t=0, decelerating onto Malaysia)
+  const pr = inOutSine(clamp((t + 1.6) / 5.4));
+  const rot = [lerp(70, -KL[0], pr), lerp(-22, -KL[1], pr), lerp(-16, 0, inOutSine(seg(t, 0, 4.4)))];
+  // ---- camera push-in (exponential zoom so it feels like constant speed)
+  const ez = inOutCubic(seg(t, 3.2, 6.0));
+  const R = R0 * Math.pow(30, ez) * lerp(0.94, 1, outCubic(seg(t, 0, 1.6)));
+  projection.rotate(rot).scale(R).translate([cx, cy]);
+  const p0 = projection(KL);
+  const ep = inOutCubic(seg(t, 3.3, 5.9));
+  projection.translate([cx + ep * (L.tip[0] - p0[0]), cy + ep * (L.tip[1] - p0[1])]);
+  const pin = projection(KL);
+
+  const globeIn = smooth(t, 0, 1.0);
+  const mapA = globeIn * (1 - smooth(t, 4.4, 5.6));
+  const orbitA = globeIn * (1 - smooth(t, 3.0, 4.0));
+
+  // ---- orbit ring (back half)
+  const gc = projection.translate(), orbitR = R;
+  const orbit = (front) => {
+    if (orbitA <= 0.001) return;
+    ctx.save();
+    ctx.translate(gc[0], gc[1]); ctx.rotate(-0.30);
+    const rx = orbitR * 1.42, ry = orbitR * 0.30;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI);
+    ctx.strokeStyle = white(0.30 * orbitA); ctx.lineWidth = 1.3 * U; ctx.stroke();
+    const a = (t * 0.85 + 2.2) % (2 * Math.PI);
+    const isFront = Math.sin(a) > 0;
+    if (isFront === front) {
+      ctx.beginPath(); ctx.arc(rx * Math.cos(a), ry * Math.sin(a), 4.2 * U, 0, 7);
+      ctx.fillStyle = white(orbitA); ctx.fill();
+    }
+    ctx.restore();
+  };
+  orbit(false);
+
+  // ---- globe / world map
+  if (mapA > 0.001) {
+    ctx.save();
+    ctx.globalAlpha = mapA;
+    ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = BG; ctx.fill();
+    ctx.beginPath(); path(graticule); ctx.strokeStyle = white(0.11); ctx.lineWidth = 1 * U; ctx.stroke();
+    ctx.beginPath(); path(land); ctx.fillStyle = white(0.13); ctx.fill();
+    ctx.strokeStyle = white(0.85); ctx.lineWidth = 1.15 * U; ctx.lineJoin = 'round'; ctx.stroke();
+    const hi = smooth(t, 2.4, 3.4);
+    ctx.beginPath(); path(malaysia); ctx.fillStyle = white(0.13 + 0.32 * hi); ctx.fill();
+    ctx.strokeStyle = white(0.85 + 0.15 * hi); ctx.lineWidth = (1.15 + 0.6 * hi) * U; ctx.stroke();
+    ctx.beginPath(); path({ type: 'Sphere' }); ctx.strokeStyle = white(0.9); ctx.lineWidth = 1.6 * U; ctx.stroke();
+    ctx.restore();
+  }
+  orbit(true);
+
+  // ---- location pin -> needle
+  const drop = outCubic(seg(t, 2.5, 3.4));
+  if (drop > 0) {
+    const m = inOutCubic(seg(t, 5.0, 6.7));
+    const spin = inOutCubic(seg(t, 4.8, 6.6)) * Math.PI;
+    const sx = 1 - 0.86 * Math.sin(spin) ** 2;
+    const tilt = lerp(-0.30, 0, inOutCubic(seg(t, 4.3, 6.4))) + rot[2] * Math.PI / 180;
+    const pinH = M * lerp(0.075, 0.15, ez) * lerp(0.6, 1, drop);
+    const x = pin[0], y = pin[1] - (1 - drop) * 0.05 * M;
+    drawShape(x, y, m, pinH, tilt, sx, smooth(t, 2.5, 2.75), mapA);
+    // soft ground ring under the pin while it sits on the map
+    if (mapA > 0.01) {
+      ctx.save(); ctx.globalAlpha = mapA * drop * 0.9;
+      ctx.beginPath(); ctx.ellipse(pin[0], pin[1], pinH * 0.22 * (0.7 + 0.3 * drop), pinH * 0.07, 0, 0, 7);
+      ctx.strokeStyle = white(0.9); ctx.lineWidth = 1.4 * U; ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // ---- WANSYE / IRAAB slide out from either side of the needle
+  const ew = inOutQuart(seg(t, 6.45, 8.4));
+  if (ew > 0) {
+    ctx.save();
+    ctx.font = `500 ${L.fs}px LogoSerif`;
+    ctx.letterSpacing = `${L.spacing}px`;
+    ctx.fillStyle = white(Math.pow(ew, 0.6));
+    ctx.textBaseline = 'alphabetic';
+    const edgeL = L.needleX - L.nw * 0.9, edgeR = L.needleX + L.nw * 0.9;
+    const slideL = (1 - ew) * (L.wl + L.gap), slideR = (1 - ew) * (L.wr + L.gap);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, edgeL, H); ctx.clip();
+    ctx.textAlign = 'left';
+    ctx.fillText('WANSYE', L.left + slideL, L.baseline);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(edgeR, 0, W - edgeR, H); ctx.clip();
+    ctx.fillText('IRAAB', L.needleX + L.nw / 2 + L.gap - slideR, L.baseline);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // ---- thread writes "Couture"
+  const n = couture.pts.length;
+  const reach = inOutCubic(seg(t, 7.0, 7.6));            // thread unspools from the eye
+  const pw = inOutSine(seg(t, 7.55, 10.2));               // pen progress
+  const k = Math.round(pw * (n - 1));
+  if (t >= 7.55) {
+    updateMask(k);
+    ctx.drawImage(wordCanvas, L.cX, L.cY, couture.w * L.cK, couture.h * L.cK);
+  }
+  const threadA = smooth(t, 6.95, 7.2) * (1 - smooth(t, 10.15, 10.9));
+  if (threadA > 0.001) {
+    let T = cToScreen(couture.tip[Math.min(k, n - 1)]);
+    // after writing, the loose end eases back toward the eye as it fades
+    const back = inOutCubic(seg(t, 10.15, 10.9));
+    T = [lerp(T[0], L.eye[0] - 0.4 * L.cap, back * 0.45), lerp(T[1], L.eye[1] + 1.2 * L.cap, back * 0.45)];
+    const pts = threadTo(T, t);
+    strokePts(pts, reach, 1.35 * U, 0.95 * threadA);
+    // short tail on the far side of the eye so it reads as threaded
+    const E = L.eye, c = L.cap;
+    const tail = cubicPts(E, [E[0] + 0.25 * c, E[1] - 0.12 * c], [E[0] + 0.42 * c, E[1] + 0.25 * c], [E[0] + 0.30 * c, E[1] + 0.70 * c], 30);
+    strokePts(tail, smooth(t, 6.95, 7.4), 1.35 * U, 0.95 * threadA);
+    // the needle sits over the thread at the eye crossing
+    drawShape(L.tip[0], L.tip[1], 1, M * 0.15, 0, 1, 1, 0);
+  }
+}
+
+window.ready = load().then(() => { window.FRAMES = FRAMES; return { W, H, FRAMES, FPS }; });
+// Preview mode: play in real time when opened directly
+if (!Q.get('render')) {
+  window.ready.then(() => {
+    const start = performance.now();
+    const loop = now => {
+      const f = Math.floor(((now - start) / 1000 % (DUR + 1)) * FPS);
+      renderFrame(Math.min(f, FRAMES - 1));
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+}
+</script>
+</body>
+</html>
