@@ -58,16 +58,12 @@ function gear(teeth, ro, ri) {
 }
 
 const EMBLEMS = {
-  // Construction: hexagon + twin roof gables (A A) + beam + ground line
+  // AA LAND SDN BHD: the supplied logo (house roof + window in green, excavator in black),
+  // vectorised by trace_logo.py into filled polygons. Outlines double as trace paths.
   aaland: {
-    w: 0.075,
-    lines: [
-      { pts: regular(6, 1, -Math.PI / 2), closed: true },
-      { pts: [[-0.66, 0.46], [-0.22, -0.5], [0.22, 0.46]] },
-      { pts: [[-0.22, 0.46], [0.22, -0.5], [0.66, 0.46]] },
-      { pts: [[-0.47, 0.05], [0.47, 0.05]] },
-      { pts: [[-0.58, 0.64], [0.58, 0.64]] },
-    ],
+    w: 0.03, k: 1.42, group: 0.95,
+    shapes: window.AALAND_SHAPES,
+    lines: window.AALAND_SHAPES.map(sh => ({ pts: sh.pts, closed: true, tone: sh.tone })),
   },
   // Hardware: gear + inner ring + angular S
   hardware: {
@@ -111,11 +107,21 @@ for (const k in EMBLEMS) {
   e.lines.forEach(l => { l.len = lineLen(l); l.dense = densify(l); });
 }
 
-// Add the polylines of an emblem to the current path. map(x,y)->[X,Y]; prog(i)->0..1 partial draw.
-function emblemPath(c, emb, map, prog) {
+// Stroke every polyline of an emblem. Uses the context's lineWidth as the width of a base-width line,
+// scaling lines that carry their own width. alt = strokeStyle for tone-2 (secondary) lines.
+function strokeEmb(c, emb, map, prog, alt) {
+  const base = c.lineWidth, style = c.strokeStyle;
   emb.lines.forEach((l, i) => {
     const p = prog ? prog(i) : 1;
     if (p <= 0) return;
+    c.lineWidth = base * (l.w || emb.w) / emb.w;
+    c.strokeStyle = (l.tone === 2 && alt) ? alt : style;
+    c.beginPath(); linePath(c, l, map, p); c.stroke();
+  });
+  c.lineWidth = base; c.strokeStyle = style;
+}
+function linePath(c, l, map, p) {
+  {
     const pts = l.pts, n = pts.length, m = l.closed ? n : n - 1;
     let remaining = p * l.len;
     let q = map(pts[0][0], pts[0][1]);
@@ -134,8 +140,35 @@ function emblemPath(c, emb, map, prog) {
         break;
       }
     }
+  }
+}
+// Fill the filled-shape emblems (tone 1 = brand colour parts, tone 2 = the logo's black parts).
+function shapePath(c, sh, map) {
+  sh.pts.forEach(([x, y], i) => { const q = map(x, y); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); });
+  c.closePath();
+}
+function fillEmb(c, emb, map, s1, s2, only) {
+  emb.shapes.forEach(sh => {
+    if (only && sh.tone !== only) return;
+    c.fillStyle = sh.tone === 2 ? (s2 ?? s1) : s1;
+    c.beginPath(); shapePath(c, sh, map); c.fill();
   });
 }
+// Inner bevel: light on the top-left inner edges, shadow on the bottom-right ones.
+function innerBevel(c, emb, map, b, light, dark) {
+  const ring = () => { c.beginPath(); c.rect(-W, -H, 3 * W, 3 * H); emb.shapes.forEach(sh => shapePath(c, sh, map)); };
+  c.save();
+  embShapesPath(c, emb, map); c.clip();
+  c.fillStyle = '#000';
+  [[light, b * 0.7], [dark, -b * 0.7]].forEach(([col, o]) => {
+    c.shadowColor = col; c.shadowBlur = b; c.shadowOffsetX = o; c.shadowOffsetY = o;
+    ring(); c.fill('evenodd');
+  });
+  c.restore();
+}
+// Whole-emblem path (all shapes) for clipping / inner shadows.
+function embShapesPath(c, emb, map) { c.beginPath(); emb.shapes.forEach(sh => shapePath(c, sh, map)); }
+
 // point at fraction p along line l
 function pointAt(l, p) {
   const pts = l.pts, n = pts.length, m = l.closed ? n : n - 1;
@@ -172,8 +205,8 @@ const flat = (cx, cy, s) => (x, y) => [cx + x * s, cy + y * s];
 // ---------------------------------------------------------------- brands
 const BRANDS = {
   aaland: {
-    key: 'aaland', title: 'AA LAND', sub: 'SAH GROUP', tag: 'CONSTRUCTION  ·  DEVELOPMENT',
-    c1: '#19f08c', c2: '#00a862', deep: '#003d24', dark: '#020b07', metalTint: '#bff5da', seed: 11,
+    key: 'aaland', title: 'AA LAND SDN BHD', short: 'AA LAND', sub: 'SAH GROUP', tag: 'CONSTRUCTION  ·  DEVELOPMENT',
+    c1: '#33e06a', c2: '#1f9e48', deep: '#0b3d1c', dark: '#020b05', metalTint: '#c8f5d4', ink: '#eef2ef', seed: 11,
   },
   hardware: {
     key: 'hardware', title: 'SAH HARDWARE', sub: 'SAH GROUP', tag: 'TOOLS  ·  FIXINGS  ·  SUPPLY',
@@ -320,7 +353,7 @@ function cornerMarks(c, brand, label, idx, a = 0.55) {
   });
   c.font = '500 17px "JetBrains Mono", monospace'; c.letterSpacing = '3px';
   c.textBaseline = 'middle'; c.textAlign = 'left';
-  c.fillStyle = brand.c1; c.fillText(String(idx).padStart(2, '0'), 96, H - 74);
+  c.fillStyle = brand.c1; c.fillText(String(SCENE_NO).padStart(2, '0'), 96, H - 74);
   c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillText('/ ' + label, 136, H - 74);
   c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,0.55)';
   c.fillText('SAH GROUP  ·  ' + brand.title, W - 96, H - 74);
@@ -342,6 +375,8 @@ function shockwave(c, x, y, k, color, maxR = 700) {
 // ---------------------------------------------------------------- scenes
 // Each scene: (c, t, brand, dur) draws a full frame. t may be slightly <0 or >dur during transitions.
 const LAYOUT = { cx: W / 2, cy: 410, s: 215, titleY: 765, subY: 842 };
+const lay = brand => ({ cx: LAYOUT.cx, cy: LAYOUT.cy + (brand.emb.shapes ? 30 : 0), s: LAYOUT.s * (brand.emb.k || 1) });
+let SCENE_NO = 1;
 
 function titleBlock(c, brand, t0, t, o = {}) {
   const y = o.y ?? LAYOUT.titleY, sy = o.subY ?? LAYOUT.subY;
@@ -411,9 +446,9 @@ function sceneStreaks(c, t, brand) {
   c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0;
 
   // converging streaks trace the emblem
-  const { cx, cy, s } = LAYOUT, map = flat(cx, cy, s);
+  const { cx, cy, s } = lay(brand), map = flat(cx, cy, s);
   const n = emb.lines.length;
-  const starts = emb.lines.map((_, i) => 0.62 + i * 0.1);
+  const starts = emb.lines.map((_, i) => 0.62 + i * Math.min(0.1, 0.75 / n));
   const traceEnd = SNAP - 0.04;
   if (t < SNAP) {
     emb.lines.forEach((l, i) => {
@@ -438,9 +473,9 @@ function sceneStreaks(c, t, brand) {
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.strokeStyle = rgba(brand.c1, 0.9); c.shadowColor = brand.c1; c.shadowBlur = 35;
     c.lineWidth = emb.w * s * 0.55;
-    c.beginPath(); emblemPath(c, emb, map, prog); c.stroke();
+    strokeEmb(c, emb, map, prog);
     c.strokeStyle = '#ffffff'; c.shadowBlur = 8; c.lineWidth = emb.w * s * 0.18;
-    c.beginPath(); emblemPath(c, emb, map, prog); c.stroke();
+    strokeEmb(c, emb, map, prog);
     // spark heads
     emb.lines.forEach((l, i) => {
       const p = prog(i);
@@ -458,18 +493,28 @@ function sceneStreaks(c, t, brand) {
     c.globalCompositeOperation = 'lighter';
     c.strokeStyle = rgba(brand.c1, 0.8); c.shadowColor = brand.c1; c.shadowBlur = lerp(90, 28, E.outCubic(k));
     c.lineWidth = emb.w * s * 1.15;
-    c.beginPath(); emblemPath(c, emb, map); c.stroke();
+    if (emb.shapes) {
+      c.shadowBlur = lerp(90, 30, E.outCubic(k));
+      fillEmb(c, emb, map, rgba(brand.c1, 0.55), 'rgba(255,255,255,0.25)');
+      c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0;
+      fillEmb(c, emb, map, mix('#ffffff', brand.c1, 0.2 + 0.7 * E.outCubic(k)), brand.ink);
+      c.globalAlpha = E.outCubic(k) * 0.55;
+      fillEmb(c, emb, map, shine(c, brand, cx - s * 1.4, cx + s * 1.4, cy, 0.2 + t * 0.6), shine(c, brand, cx - s * 1.4, cx + s * 1.4, cy, 0.5 + t * 0.6), 2);
+      c.globalAlpha = 1;
+    } else strokeEmb(c, emb, map);
     c.globalCompositeOperation = 'source-over';
     c.shadowBlur = 0;
+    if (!emb.shapes) {
     c.strokeStyle = mix('#ffffff', brand.c1, 0.15 + 0.45 * E.outCubic(k));
     c.lineWidth = emb.w * s;
-    c.beginPath(); emblemPath(c, emb, map); c.stroke();
+    strokeEmb(c, emb, map);
     c.strokeStyle = shine(c, brand, cx - s, cx + s, cy, 0.2 + t * 0.6);
     drawPanes(c, emb, map, brand, t, E.outCubic(k));
     c.globalAlpha = E.outCubic(k) * 0.85;
     c.lineWidth = emb.w * s * 0.55;
-    c.beginPath(); emblemPath(c, emb, map); c.stroke();
+    strokeEmb(c, emb, map);
     c.globalAlpha = 1;
+    }
     shockwave(c, cx, cy, norm(t, SNAP, SNAP + 0.7), brand.c1, 900);
     titleBlock(c, brand, SNAP + 0.08, t, { glow: 0 });
   }
@@ -495,7 +540,7 @@ function sceneMinimal(c, t, brand, dur) {
   const push = 1 + 0.05 * (t / dur);
   c.save();
   c.translate(W / 2, H / 2); c.scale(push, push); c.translate(-W / 2, -H / 2);
-  const { cx, cy, s } = LAYOUT, emb = brand.emb;
+  const { cx, cy, s } = lay(brand), emb = brand.emb;
   const reveal = E.outExpo(norm(t, 0.0, 0.55));
   // thin scanning line
   const lineK = E.inOutExpo(norm(t, 0, 0.5));
@@ -505,8 +550,8 @@ function sceneMinimal(c, t, brand, dur) {
   c.save();
   c.beginPath(); c.rect(0, cy - s * 1.2 * reveal, W, s * 2.4 * reveal); c.clip();
   c.lineCap = 'butt'; c.lineJoin = 'miter';
-  c.strokeStyle = brand.c1; c.lineWidth = emb.w * s;
-  c.beginPath(); emblemPath(c, emb, flat(cx, cy, s)); c.stroke();
+  if (emb.shapes) fillEmb(c, emb, flat(cx, cy, s), brand.c1, brand.ink);
+  else { c.strokeStyle = brand.c1; c.lineWidth = emb.w * s; strokeEmb(c, emb, flat(cx, cy, s)); }
   c.restore();
   // title tracking tightens
   const tk = E.outExpo(norm(t, 0.12, 1.2));
@@ -518,7 +563,7 @@ function sceneMinimal(c, t, brand, dur) {
   text(c, brand.sub, W / 2, LAYOUT.subY, { size: 24, weight: 500, family: 'Inter, sans-serif', spacing: lerp(0.9, 0.5, tk) });
   c.globalAlpha = 1;
   c.restore();
-  cornerMarks(c, brand, 'MINIMAL REVEAL', 1, norm(t, 0.1, 0.4) * 0.8);
+  cornerMarks(c, brand, 'MINIMAL EMBLEM REVEAL', 1, norm(t, 0.1, 0.4) * 0.8);
 }
 
 // 3D projection helper
@@ -538,7 +583,7 @@ function projector(cx, cy, s, rotY, rotX, f = 1500) {
 function scene3D(c, t, brand, dur) {
   background(c, brand, 0.35, H * 0.35);
   const k = E.outExpo(norm(t, -0.1, dur * 0.9));
-  const { cx, s } = LAYOUT, cy = 400;
+  const { cx, s } = lay(brand), cy = 400;
   // perspective floor grid
   c.save();
   const horizon = 610, vpX = W / 2 + Math.sin(t * 0.8) * 60;
@@ -573,14 +618,15 @@ function scene3D(c, t, brand, dur) {
   const emb = brand.emb;
   const rotY = lerp(-0.95, 0.32, k) + Math.sin(t * 2) * 0.03, rotX = lerp(0.35, -0.12, k);
   const proj = projector(cx, cy, s * lerp(0.85, 1, k), rotY, rotX);
-  const depth = 0.32, N = 30;
+  const depth = emb.shapes ? 0.42 : 0.32, N = emb.shapes ? 34 : 30;
   c.lineCap = 'butt'; c.lineJoin = 'miter';
   // floor reflection
   c.save();
   c.globalAlpha = 0.13;
   const floorY = 1.55;
   c.strokeStyle = brand.c1; c.lineWidth = emb.w * s;
-  c.beginPath(); emblemPath(c, emb, (x, y) => proj(x, 2 * floorY - y, 0)); c.stroke();
+  if (emb.shapes) fillEmb(c, emb, (x, y) => proj(x, 2 * floorY - y * 1.0 + 0.5, 0), brand.c1, '#9aa3a8');
+  else strokeEmb(c, emb, (x, y) => proj(x, 2 * floorY - y, 0));
   c.restore();
   // extrusion layers back -> front
   for (let i = 0; i <= N; i++) {
@@ -593,19 +639,32 @@ function scene3D(c, t, brand, dur) {
       c.strokeStyle = mix(mix('#050607', brand.deep, 0.5), '#5a6168', Math.pow(lt, 2.2));
     }
     c.lineWidth = emb.w * s * (i === 0 ? 1.05 : 1);
-    c.beginPath(); emblemPath(c, emb, m); c.stroke();
+    if (emb.shapes) fillEmb(c, emb, m, c.strokeStyle);
+    else strokeEmb(c, emb, m);
   }
   // front face metal
   const front = (x, y) => proj(x, y, 0);
   drawPanes(c, emb, front, brand, t + 0.3);
-  c.strokeStyle = shine(c, brand, cx - s * 1.2, cx + s * 1.2, cy, 0.1 + t * 0.55);
-  c.lineWidth = emb.w * s;
-  c.beginPath(); emblemPath(c, emb, front); c.stroke();
-  // brand rim highlight on front face
-  c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = rgba(brand.c1, 0.35); c.lineWidth = 2;
-  c.beginPath(); emblemPath(c, emb, front); c.stroke();
-  c.globalCompositeOperation = 'source-over';
+  if (emb.shapes) {
+    // bold beveled metal face: chrome for the black parts, brand-tinted metal for the colour parts
+    const g1 = shine(c, brand, cx - s * 1.5, cx + s * 1.5, cy, 0.1 + t * 0.55);
+    const gm = c.createLinearGradient(cx - s * 1.5, cy - s * 0.6, cx + s * 1.5, cy + s * 0.6);
+    const ph = ((0.1 + t * 0.55) % 1 + 1) % 1;
+    gm.addColorStop(0, brand.c2); gm.addColorStop(clamp(ph - 0.15), brand.c1);
+    gm.addColorStop(clamp(ph), mix(brand.c1, '#ffffff', 0.7)); gm.addColorStop(clamp(ph + 0.15), brand.c1);
+    gm.addColorStop(1, brand.deep);
+    fillEmb(c, emb, front, gm, g1);
+    innerBevel(c, emb, front, 9, 'rgba(255,255,255,0.85)', 'rgba(0,0,0,0.9)');
+  } else {
+    c.strokeStyle = shine(c, brand, cx - s * 1.2, cx + s * 1.2, cy, 0.1 + t * 0.55);
+    c.lineWidth = emb.w * s;
+    strokeEmb(c, emb, front);
+    // brand rim highlight on front face
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = rgba(brand.c1, 0.35); c.lineWidth = 2;
+    strokeEmb(c, emb, front);
+    c.globalCompositeOperation = 'source-over';
+  }
 
   // blueprint dimension lines
   const bk = E.outExpo(norm(t, 0.35, 1.1));
@@ -643,7 +702,7 @@ function scene3D(c, t, brand, dur) {
   c.fillStyle = shine(c, brand, W / 2 - 700, W / 2 + 700, ty, 0.3 + t * 0.55);
   text(c, brand.title, W / 2, ty, { size, weight: 900, spacing: 0.06 });
   c.restore();
-  cornerMarks(c, brand, '3D EXTRUSION', 2);
+  cornerMarks(c, brand, '3D BEVELED METAL', 2);
 }
 
 // 3. neon outline pass
@@ -665,10 +724,10 @@ function sceneNeon(c, t, brand, dur) {
   neonX.clearRect(0, 0, W, H);
   neonX.lineCap = 'round'; neonX.lineJoin = 'round';
   neonX.strokeStyle = brand.c1; neonX.lineWidth = emb.w * s * zoom + 7;
-  neonX.beginPath(); emblemPath(neonX, emb, map); neonX.stroke();
+  strokeEmb(neonX, emb, map);
   neonX.globalCompositeOperation = 'destination-out';
   neonX.lineWidth = Math.max(2, emb.w * s * zoom - 7);
-  neonX.beginPath(); emblemPath(neonX, emb, map); neonX.stroke();
+  strokeEmb(neonX, emb, map);
   neonX.globalCompositeOperation = 'source-over';
   // neon title outline
   neonX.strokeStyle = brand.c1; neonX.lineWidth = 3;
@@ -689,12 +748,12 @@ function sceneNeon(c, t, brand, dur) {
     c.globalAlpha = on * 0.8;
     c.strokeStyle = mix(brand.c1, '#ffffff', 0.75); c.lineWidth = 2;
     c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); emblemPath(c, emb, map); c.stroke();
+    strokeEmb(c, emb, map);
     // travelling spark sweep along the outline
     c.setLineDash([140, 2400]); c.lineDashOffset = -t * 1800;
     c.strokeStyle = '#ffffff'; c.lineWidth = emb.w * s * zoom + 10;
     c.shadowColor = brand.c1; c.shadowBlur = 30; c.globalAlpha = 0.55 * on;
-    c.beginPath(); emblemPath(c, emb, map); c.stroke();
+    strokeEmb(c, emb, map);
     c.setLineDash([]);
     c.restore();
   }
@@ -705,6 +764,153 @@ function sceneNeon(c, t, brand, dur) {
   text(c, brand.sub, W / 2, LAYOUT.subY, { size: 26, weight: 600, family: 'Inter, sans-serif', spacing: 0.6 });
   c.restore();
   cornerMarks(c, brand, 'NEON OUTLINE', 3);
+}
+
+// glowing edge-light highlight: dark solid emblem, edges lit by a glowing rim with a travelling hot spot
+const [edgeC, edgeX] = makeCanvas();
+function sceneEdge(c, t, brand, dur) {
+  c.fillStyle = '#020202'; c.fillRect(0, 0, W, H);
+  const emb = brand.emb, { cx, cy, s: s0 } = lay(brand);
+  const s = s0 * (1.1 - 0.08 * E.outCubic(norm(t, 0, dur)));
+  const map = flat(cx, cy, s);
+  const on = E.outExpo(norm(t, 0.0, 0.35));
+  // back light behind the emblem
+  const bl = c.createRadialGradient(cx, cy, 0, cx, cy, 760);
+  bl.addColorStop(0, rgba(brand.c1, 0.42 * on)); bl.addColorStop(0.45, rgba(brand.deep, 0.4 * on)); bl.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = bl; c.fillRect(0, 0, W, H);
+  // dark body
+  const body = c.createLinearGradient(cx, cy - s, cx, cy + s);
+  body.addColorStop(0, '#141716'); body.addColorStop(1, '#010101');
+  if (emb.shapes) { fillEmb(c, emb, map, body); innerBevel(c, emb, map, 6, 'rgba(255,255,255,0.22)', 'rgba(0,0,0,0.8)'); }
+  else { c.strokeStyle = body; c.lineWidth = emb.w * s; c.lineCap = 'round'; c.lineJoin = 'round'; strokeEmb(c, emb, map); }
+  // rim (edge) mask in brand colour
+  edgeX.clearRect(0, 0, W, H);
+  edgeX.lineJoin = 'round'; edgeX.lineCap = 'round';
+  if (emb.shapes) {
+    edgeX.strokeStyle = brand.c1; edgeX.lineWidth = 4;
+    emb.shapes.forEach(sh => { edgeX.beginPath(); shapePath(edgeX, sh, map); edgeX.stroke(); });
+  } else {
+    edgeX.strokeStyle = brand.c1; edgeX.lineWidth = emb.w * s + 5; strokeEmb(edgeX, emb, map);
+    edgeX.globalCompositeOperation = 'destination-out'; edgeX.lineWidth = Math.max(2, emb.w * s - 5); strokeEmb(edgeX, emb, map);
+    edgeX.globalCompositeOperation = 'source-over';
+  }
+  // title: dark letters with lit edges
+  const ty = LAYOUT.titleY + 10;
+  const size = fitFont(c, brand.title, 900, '"Inter Display", sans-serif', 104, 1500, 0.07);
+  c.fillStyle = '#0c0e0d'; text(c, brand.title, W / 2, ty, { size, weight: 900, spacing: 0.07 });
+  edgeX.strokeStyle = brand.c1; edgeX.lineWidth = 2.5;
+  text(edgeX, brand.title, W / 2, ty, { size, weight: 900, spacing: 0.07, stroke: true });
+  // edge light sweeps across from left to right, then stays lit
+  const sweep = lerp(-0.3, 1.3, E.inOutCubic(norm(t, 0.05, 1.1)));
+  edgeX.globalCompositeOperation = 'destination-in';
+  const mg = edgeX.createLinearGradient(0, 0, W, 0);
+  const sx = clamp(sweep);
+  mg.addColorStop(0, 'rgba(0,0,0,1)'); mg.addColorStop(sx, 'rgba(0,0,0,1)');
+  mg.addColorStop(clamp(sweep + 0.12), `rgba(0,0,0,${0.25 + 0.75 * norm(t, 1.0, 1.4)})`); mg.addColorStop(1, `rgba(0,0,0,${0.25 + 0.75 * norm(t, 1.0, 1.4)})`);
+  edgeX.fillStyle = mg; edgeX.fillRect(0, 0, W, H);
+  edgeX.globalCompositeOperation = 'source-over';
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.filter = 'blur(22px)'; c.globalAlpha = 0.9 * on; c.drawImage(edgeC, 0, 0);
+  c.filter = 'blur(6px)'; c.drawImage(edgeC, 0, 0);
+  c.filter = 'none'; c.globalAlpha = on; c.drawImage(edgeC, 0, 0);
+  // hot spot at the sweep front
+  const hx = sweep * W;
+  const hs = c.createLinearGradient(hx - 160, 0, hx + 160, 0);
+  hs.addColorStop(0, 'rgba(255,255,255,0)'); hs.addColorStop(0.5, 'rgba(255,255,255,0.9)'); hs.addColorStop(1, 'rgba(255,255,255,0)');
+  edgeX.globalCompositeOperation = 'source-in'; edgeX.fillStyle = hs; edgeX.fillRect(0, 0, W, H);
+  edgeX.globalCompositeOperation = 'source-over';
+  c.drawImage(edgeC, 0, 0);
+  c.restore();
+  // top light rake on the body
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.12;
+  const rk = c.createLinearGradient(0, cy - s * 0.6, 0, cy + s * 0.2);
+  rk.addColorStop(0, '#ffffff'); rk.addColorStop(1, 'rgba(255,255,255,0)');
+  if (emb.shapes) fillEmb(c, emb, map, rk);
+  c.restore();
+  c.save(); c.globalAlpha = norm(t, 0.5, 0.85);
+  c.fillStyle = brand.c1; c.shadowColor = brand.c1; c.shadowBlur = 16;
+  text(c, brand.sub, W / 2, LAYOUT.subY + 20, { size: 26, weight: 600, family: 'Inter, sans-serif', spacing: 0.6 });
+  c.restore();
+  cornerMarks(c, brand, 'EDGE-LIGHT HIGHLIGHT', 3);
+}
+
+// rotating 3D badge: thick brushed-aluminium coin with the emblem, flipping on its axis
+function sceneBadge(c, t, brand, dur) {
+  background(c, brand, 0.4, 440);
+  const emb = brand.emb, cx = W / 2, cy = 430;
+  const ent = E.outBack(norm(t, -0.05, 0.4));
+  const R = 250 * (0.4 + 0.6 * ent);
+  const a = lerp(-3 * Math.PI, 0, E.outCubic(norm(t, 0, dur - 0.4))) + Math.sin(t * 3) * 0.04;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const depth = 46, N = 22;
+  // floor shadow
+  const sh = c.createRadialGradient(cx, cy + R + 70, 0, cx, cy + R + 70, R * 1.2);
+  sh.addColorStop(0, 'rgba(0,0,0,0.7)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  c.save(); c.translate(0, 0); c.scale(1, 0.18); c.fillStyle = sh;
+  c.fillRect(cx - R * 1.3, (cy + R + 70) / 0.18 - R * 1.3, R * 2.6, R * 2.6); c.restore();
+  // halo
+  const halo = c.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.7);
+  halo.addColorStop(0, rgba(brand.c1, 0.3)); halo.addColorStop(1, rgba(brand.c1, 0));
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = halo; c.fillRect(0, 0, W, H); c.restore();
+  // edge: stacked ellipses with ridges
+  const rx = Math.max(1, R * Math.abs(ca));
+  for (let i = 0; i <= N; i++) {
+    const f = i / N - 0.5, ox = sa * depth * f * -1;
+    const lit = 0.5 + 0.5 * Math.sin(i * 1.7);
+    c.fillStyle = mix('#1b1e22', '#7d8791', 0.25 + 0.35 * lit * Math.abs(sa));
+    c.beginPath(); c.ellipse(cx + ox, cy, rx, R, 0, 0, TAU); c.fill();
+  }
+  // face (front when cos>0, back otherwise)
+  const front = ca >= 0;
+  const fx = cx + sa * depth * 0.5 * (front ? 1 : -1) * -1;
+  c.save();
+  c.beginPath(); c.ellipse(fx, cy, rx, R, 0, 0, TAU); c.clip();
+  const cg = c.createConicGradient(a * 0.6, fx, cy);
+  for (let i = 0; i <= 12; i++) cg.addColorStop(i / 12, i % 2 ? '#a7b0b9' : '#4a535c');
+  c.fillStyle = cg; c.fillRect(fx - R, cy - R, 2 * R, 2 * R);
+  const tint = c.createRadialGradient(fx - rx * 0.3, cy - R * 0.4, 0, fx, cy, R);
+  tint.addColorStop(0, 'rgba(255,255,255,0.18)'); tint.addColorStop(1, rgba(brand.deep, 0.8));
+  c.fillStyle = tint; c.fillRect(fx - R, cy - R, 2 * R, 2 * R);
+  // rings + ticks
+  c.translate(fx, cy); c.scale(Math.max(0.001, Math.abs(ca)), 1);
+  c.strokeStyle = rgba(brand.c1, 0.95); c.lineWidth = 7;
+  c.beginPath(); c.arc(0, 0, R * 0.86, 0, TAU); c.stroke();
+  c.strokeStyle = 'rgba(10,14,20,0.55)'; c.lineWidth = 2;
+  for (let i = 0; i < 60; i++) {
+    const q = i / 60 * TAU; c.beginPath();
+    c.moveTo(Math.cos(q) * R * 0.9, Math.sin(q) * R * 0.9); c.lineTo(Math.cos(q) * R * 0.96, Math.sin(q) * R * 0.96); c.stroke();
+  }
+  if (front) {
+    const map = (x, y) => [x * R * 0.5, y * R * 0.5];
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    drawPanes(c, emb, map, brand, t);
+    c.strokeStyle = '#08142e'; c.lineWidth = emb.w * R * 0.5 + 4; strokeEmb(c, emb, (x, y) => [x * R * 0.5 + 2, y * R * 0.5 + 3]);
+    c.strokeStyle = brand.c1; c.lineWidth = emb.w * R * 0.5; c.shadowColor = brand.c1; c.shadowBlur = 14; strokeEmb(c, emb, map);
+    c.shadowBlur = 0;
+  } else {
+    c.scale(-1, 1);
+    c.fillStyle = brand.c1;
+    text(c, 'SAH', 0, -18, { size: 64, weight: 900, spacing: 0.12 });
+    c.fillStyle = 'rgba(10,20,40,0.8)';
+    text(c, 'GROUP', 0, 44, { size: 30, weight: 700, family: 'Inter, sans-serif', spacing: 0.4 });
+  }
+  c.restore();
+  // specular glint sweeping across the face
+  c.save();
+  c.beginPath(); c.ellipse(fx, cy, rx, R, 0, 0, TAU); c.clip();
+  const gx = fx + Math.sin(a * 2) * R;
+  const gl = c.createLinearGradient(gx - 90, cy - R, gx + 90, cy + R);
+  gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.globalCompositeOperation = 'lighter'; c.fillStyle = gl; c.fillRect(fx - R, cy - R, 2 * R, 2 * R);
+  c.restore();
+  // rim light
+  c.save(); c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = rgba(brand.c1, 0.7); c.lineWidth = 2.5; c.shadowColor = brand.c1; c.shadowBlur = 20;
+  c.beginPath(); c.ellipse(fx, cy, rx, R, 0, 0, TAU); c.stroke();
+  c.restore();
+  titleBlock(c, brand, 0.3, t, { y: 815, subY: 885, size: 88 });
+  cornerMarks(c, brand, '3D ROTATING BADGE', 1);
 }
 
 // 4. dark matte business card mockup
@@ -740,7 +946,7 @@ function sceneCard(c, t, brand, dur) {
   c.save(); c.clip(); c.globalAlpha = 0.25; c.globalCompositeOperation = 'overlay';
   c.fillStyle = pattern; c.fillRect(-CW, -CH, CW * 2, CH * 2); c.restore();
   c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = emb.w * 300;
-  c.beginPath(); emblemPath(c, emb, flat(-250, -40, 150)); c.stroke();
+  strokeEmb(c, emb, flat(-250, -40, 150));
   c.restore();
 
   // front card (matte black with spot-gloss logo)
@@ -767,7 +973,7 @@ function sceneCard(c, t, brand, dur) {
   c.strokeStyle = brand.c1; c.lineWidth = emb.w * ls;
   c.shadowOffsetX = 0; c.shadowOffsetY = 0;
   c.shadowColor = rgba(brand.c1, 0.5); c.shadowBlur = 16;
-  c.beginPath(); emblemPath(c, emb, map); c.stroke();
+  strokeEmb(c, emb, map);
   c.shadowBlur = 0; c.shadowColor = 'transparent';
   // texts
   c.textAlign = 'left';
@@ -791,10 +997,10 @@ function sceneCard(c, t, brand, dur) {
   const lg2 = c.createLinearGradient(gx - 120, -300, gx + 120, 300);
   lg2.addColorStop(0, 'rgba(255,255,255,0)'); lg2.addColorStop(0.5, 'rgba(255,255,255,0.95)'); lg2.addColorStop(1, 'rgba(255,255,255,0)');
   c.strokeStyle = lg2; c.lineWidth = emb.w * ls;
-  c.beginPath(); emblemPath(c, emb, map); c.stroke();
+  strokeEmb(c, emb, map);
   c.restore();
   c.restore();
-  cornerMarks(c, brand, 'CARD MOCKUP', 4);
+  cornerMarks(c, brand, 'SLEEK BLACK CARD', 1);
 }
 
 // 5. embossed textured surface
@@ -804,7 +1010,9 @@ function sceneEmboss(c, t, brand, dur) {
   c.save();
   c.translate(W / 2, H / 2); c.scale(zoom, zoom); c.rotate(-0.02 + 0.02 * t / dur); c.translate(-W / 2, -H / 2);
   c.drawImage(tex, -40, -40, W + 80, H + 80);
-  const emb = brand.emb, { cx, s } = LAYOUT, cy = 440;
+  c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.6;
+  c.drawImage(tex, -40, -40, W + 80, H + 80); c.drawImage(tex, W + 40, -40, -(W + 80), H + 80); c.restore();
+  const emb = brand.emb, { cx, s } = lay(brand), cy = 440;
   const map = flat(cx, cy, s * 1.05);
   const la = lerp(-2.6, -0.9, E.inOutCubic(norm(t, 0, dur)));
   const ox = Math.cos(la), oy = Math.sin(la);
@@ -815,18 +1023,18 @@ function sceneEmboss(c, t, brand, dur) {
   const rise = E.outExpo(norm(t, 0, 0.6));
   // shadow (cast away from light)
   c.strokeStyle = pattern; c.lineWidth = lw;
-  c.shadowColor = 'rgba(0,0,0,0.9)'; c.shadowBlur = 14 * rise;
-  c.shadowOffsetX = -ox * 10 * rise; c.shadowOffsetY = -oy * 10 * rise;
-  c.beginPath(); emblemPath(c, emb, map); c.stroke();
+  c.shadowColor = 'rgba(0,0,0,0.95)'; c.shadowBlur = 20 * rise;
+  c.shadowOffsetX = -ox * 17 * rise; c.shadowOffsetY = -oy * 17 * rise;
+  strokeEmb(c, emb, map);
   // highlight (towards light)
-  c.shadowColor = 'rgba(255,255,255,0.45)'; c.shadowBlur = 3;
-  c.shadowOffsetX = ox * 4 * rise; c.shadowOffsetY = oy * 4 * rise;
-  c.beginPath(); emblemPath(c, emb, map); c.stroke();
+  c.shadowColor = 'rgba(255,255,255,0.5)'; c.shadowBlur = 3;
+  c.shadowOffsetX = ox * 5 * rise; c.shadowOffsetY = oy * 5 * rise;
+  strokeEmb(c, emb, map);
   c.shadowColor = 'transparent';
-  c.beginPath(); emblemPath(c, emb, map); c.stroke();
+  strokeEmb(c, emb, map);
   // subtle brand foil inlay line
   c.strokeStyle = rgba(brand.c1, 0.55 * rise); c.lineWidth = lw * 0.12;
-  c.beginPath(); emblemPath(c, emb, map); c.stroke();
+  strokeEmb(c, emb, map);
   // debossed title
   const size = fitFont(c, brand.title, 900, '"Inter Display", sans-serif', 100, 1450, 0.07);
   const ty = 800;
@@ -844,10 +1052,10 @@ function sceneEmboss(c, t, brand, dur) {
   // raking light
   const lx = W / 2 + ox * -900, ly = H / 2 + oy * -700;
   const rg = c.createRadialGradient(lx, ly, 0, lx, ly, 1500);
-  rg.addColorStop(0, 'rgba(255,255,255,0.42)'); rg.addColorStop(0.4, rgba(brand.c1, 0.08)); rg.addColorStop(1, 'rgba(0,0,0,0.6)');
+  rg.addColorStop(0, 'rgba(255,255,255,0.75)'); rg.addColorStop(0.45, rgba(brand.c1, 0.16)); rg.addColorStop(1, 'rgba(0,0,0,0.6)');
   c.globalCompositeOperation = 'overlay'; c.fillStyle = rg; c.fillRect(0, 0, W, H);
   c.globalCompositeOperation = 'source-over';
-  cornerMarks(c, brand, 'EMBOSSED SURFACE', 5);
+  cornerMarks(c, brand, 'HEAVY TEXTURED FINISH', 2);
 }
 
 // 6. spinning 3D emblem sphere
@@ -952,7 +1160,7 @@ function sceneSphere(c, t, brand, dur) {
   }
   c.restore();
   titleBlock(c, brand, 0.35, t, { y: 815, subY: 885, size: 88 });
-  cornerMarks(c, brand, '3D EMBLEM SPHERE', 6);
+  cornerMarks(c, brand, '3D EMBLEM SPHERE', 2);
 }
 
 // Triple reel finale: all three emblems lock together under SAH GROUP
@@ -972,7 +1180,7 @@ function sceneGroup(c, t, _brand, dur) {
   c.save(); c.translate(Math.sin(t * 90) * 14 * shakeK, Math.cos(t * 70) * 10 * shakeK);
   keys.forEach((k, i) => {
     const b = BRANDS[k], emb = b.emb;
-    const x = W / 2 + (i - 1) * 420, y = 400, s = 130;
+    const x = W / 2 + (i - 1) * 420, y = 400, s = 130 * (emb.group || 1);
     const map = flat(x, y, s);
     const t0 = 0.15 + i * 0.12;
     c.lineCap = 'round'; c.lineJoin = 'round';
@@ -992,16 +1200,16 @@ function sceneGroup(c, t, _brand, dur) {
     c.globalCompositeOperation = 'lighter';
     if (t < snap) {
       c.strokeStyle = b.c1; c.shadowColor = b.c1; c.shadowBlur = 30; c.lineWidth = emb.w * s * 0.6;
-      c.beginPath(); emblemPath(c, emb, map, prog); c.stroke();
+      strokeEmb(c, emb, map, prog);
       c.strokeStyle = '#fff'; c.shadowBlur = 0; c.lineWidth = emb.w * s * 0.2;
-      c.beginPath(); emblemPath(c, emb, map, prog); c.stroke();
+      strokeEmb(c, emb, map, prog);
     } else {
       const kk = norm(t, snap, snap + 0.6);
       c.strokeStyle = rgba(b.c1, 0.85); c.shadowColor = b.c1; c.shadowBlur = lerp(80, 26, kk); c.lineWidth = emb.w * s * 1.15;
-      c.beginPath(); emblemPath(c, emb, map); c.stroke();
+      if (emb.shapes) fillEmb(c, emb, map, rgba(b.c1, 0.6), 'rgba(255,255,255,0.2)'); else strokeEmb(c, emb, map);
       c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0;
       c.strokeStyle = mix('#ffffff', b.c1, 0.2 + 0.4 * kk); c.lineWidth = emb.w * s;
-      c.beginPath(); emblemPath(c, emb, map); c.stroke();
+      if (emb.shapes) fillEmb(c, emb, map, mix('#ffffff', b.c1, 0.3 + 0.6 * kk), b.ink); else strokeEmb(c, emb, map);
     }
     c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0;
     // label
@@ -1029,23 +1237,28 @@ function sceneGroup(c, t, _brand, dur) {
   if (fk > 0 && fk < 1) { c.fillStyle = `rgba(255,255,255,${Math.pow(1 - fk, 3) * 0.85})`; c.fillRect(0, 0, W, H); }
 }
 
-const SCENES = [
-  { name: 'streaks', fn: sceneStreaks, dur: 2.5 },
-  { name: 'minimal', fn: sceneMinimal, dur: 1.5, tin: 'glitch' },
-  { name: '3d', fn: scene3D, dur: 2.0, tin: 'whip' },
-  { name: 'neon', fn: sceneNeon, dur: 1.5, tin: 'zoom' },
-  { name: 'card', fn: sceneCard, dur: 2.0, tin: 'wipe' },
-  { name: 'emboss', fn: sceneEmboss, dur: 1.5, tin: 'glitch' },
-  { name: 'sphere', fn: sceneSphere, dur: 3.0, tin: 'vwhip' },
-];
+// Each business gets its own styles after the shared light-streak opening.
+const STREAKS = { name: 'streaks', fn: sceneStreaks, dur: 2.5 };
+const BRAND_SCENES = {
+  aaland: [STREAKS,
+    { name: 'minimal', fn: sceneMinimal, dur: 1.6, tin: 'glitch' },
+    { name: '3d', fn: scene3D, dur: 2.3, tin: 'whip' },
+    { name: 'edge', fn: sceneEdge, dur: 2.1, tin: 'zoom' }],
+  hardware: [STREAKS,
+    { name: 'card', fn: sceneCard, dur: 2.6, tin: 'wipe' },
+    { name: 'emboss', fn: sceneEmboss, dur: 2.4, tin: 'glitch' }],
+  alu: [STREAKS,
+    { name: 'badge', fn: sceneBadge, dur: 2.6, tin: 'whip' },
+    { name: 'sphere', fn: sceneSphere, dur: 3.0, tin: 'zoom' }],
+};
 
 // ---------------------------------------------------------------- timeline
 function buildTimeline(reel) {
   const list = reel === 'triple' ? ['aaland', 'hardware', 'alu'] : [reel];
   const tl = []; let t = 0;
   list.forEach(k => {
-    SCENES.forEach((sc, i) => {
-      tl.push({ fn: sc.fn, name: sc.name, brand: BRANDS[k], start: t, dur: sc.dur, tin: i === 0 ? 'zoomblack' : sc.tin });
+    BRAND_SCENES[k].forEach((sc, i) => {
+      tl.push({ fn: sc.fn, name: sc.name, brand: BRANDS[k], start: t, dur: sc.dur, tin: i === 0 ? 'zoomblack' : sc.tin, no: i });
       t += sc.dur;
     });
   });
@@ -1064,6 +1277,7 @@ function drawEntry(c, e, lt) {
   c.save();
   c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.shadowColor = 'transparent';
   c.filter = 'none'; c.setLineDash([]);
+  SCENE_NO = e.no || 1;
   e.fn(c, lt, e.brand, e.dur);
   c.restore();
 }
@@ -1205,7 +1419,7 @@ function cues() {
     if (i > 0) out.transitions.push({ t: e.start, type: e.tin });
     if (e.name === 'streaks') { out.snaps.push(e.start + SNAP); out.segments.push({ t: e.start, brand: e.brand.key }); }
     if (e.name === 'group') { out.snaps.push(e.start + 1.25); out.segments.push({ t: e.start, brand: 'group' }); }
-    if (e.name === 'sphere') out.spheres.push(e.start);
+    if (e.name === 'sphere' || e.name === 'badge') out.spheres.push(e.start);
   });
   return out;
 }
