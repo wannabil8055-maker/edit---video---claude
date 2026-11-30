@@ -10,8 +10,9 @@ Minimal white-on-matte-black (#0A0A0A) logo reveal, 13 s @ 60 fps.
 ## Storyboard
 | Time | Beat |
 |---|---|
-| 0.0–3.8 s | White wireframe globe fades in, rotating smoothly with a tilted orbit ring and satellite dot; it slows to rest on Malaysia |
+| 0.0–3.6 s | White wireframe globe fades in and spins quickly (a full turn: Pacific → Americas → Africa → Asia) with a tilted orbit ring and satellite dot, then eases to rest on Malaysia |
 | 2.5–3.4 s | White location pin drops onto Kuala Lumpur; Malaysia brightens a little |
+| 3.0–4.8 s | "MALAYSIA" appears in letter-spaced serif beside the pin, with a hairline underline that draws in |
 | 3.2–6.0 s | Camera pushes in (exponential zoom) toward the pin; the map dissolves into black |
 | 4.8–6.7 s | Pin turns upright with a half spin and becomes the needle: round head → eye, point → needle tip |
 | 6.5–8.4 s | "WANSYE" and "IRAAB" slide out from behind the needle on either side |

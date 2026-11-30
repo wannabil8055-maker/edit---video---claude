@@ -272,8 +272,9 @@ function renderFrame(f) {
   const R0 = M * 0.30;
 
   // ---- globe rotation (already in motion at t=0, decelerating onto Malaysia)
-  const pr = inOutSine(clamp((t + 1.6) / 5.4));
-  const rot = [lerp(70, -KL[0], pr), lerp(-22, -KL[1], pr), lerp(-16, 0, inOutSine(seg(t, 0, 4.4)))];
+  // a full extra turn, about twice the earlier speed, with a firm ease-out onto Malaysia
+  const pr = inOutCubic(clamp((t + 1.4) / 5.0));
+  const rot = [lerp(250, -KL[0], pr), lerp(-22, -KL[1], pr), lerp(-16, 0, inOutSine(seg(t, 0, 4.4)))];
   // ---- camera push-in (exponential zoom so it feels like constant speed)
   const ez = inOutCubic(seg(t, 3.2, 6.0));
   const R = R0 * Math.pow(30, ez) * lerp(0.94, 1, outCubic(seg(t, 0, 1.6)));
@@ -338,6 +339,29 @@ function renderFrame(f) {
       ctx.save(); ctx.globalAlpha = mapA * drop * 0.9;
       ctx.beginPath(); ctx.ellipse(pin[0], pin[1], pinH * 0.22 * (0.7 + 0.3 * drop), pinH * 0.07, 0, 0, 7);
       ctx.strokeStyle = white(0.9); ctx.lineWidth = 1.4 * U; ctx.stroke(); ctx.restore();
+    }
+    // ---- "MALAYSIA" label beside the pin
+    const lin = inOutCubic(seg(t, 3.0, 3.8));
+    const la = lin * (1 - smooth(t, 4.2, 4.8));
+    if (la > 0.001) {
+      const fsL = 0.030 * M, track = fsL * lerp(0.55, 0.34, lin);
+      const lx = x + pinH * 0.42 + (1 - lin) * 0.02 * M, ly = y - pinH * 0.50;
+      ctx.save();
+      ctx.font = `500 ${fsL}px LogoSerif`;
+      ctx.letterSpacing = `${track}px`;
+      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      ctx.globalAlpha = la;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = BG; ctx.lineWidth = 6 * U; ctx.strokeText('MALAYSIA', lx, ly);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillText('MALAYSIA', lx, ly);
+      // hairline that draws in underneath
+      const tw = ctx.measureText('MALAYSIA').width - track;
+      const lw = tw * inOutCubic(seg(t, 3.3, 4.0));
+      if (lw > 0) {
+        ctx.fillStyle = BG; ctx.fillRect(lx - 2 * U, ly + 0.42 * fsL - 2 * U, lw + 4 * U, 1.2 * U + 4 * U);
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(lx, ly + 0.42 * fsL, lw, 1.2 * U);
+      }
+      ctx.restore();
     }
   }
 
