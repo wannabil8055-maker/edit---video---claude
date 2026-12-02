@@ -160,3 +160,14 @@ pip install "opencv-contrib-python-headless<5" numpy
 python3 render/render_v2.py --src <folder with the 8 uploads> --out output/kurung_dior_ad_v2.mp4
 python3 render/render_v2.py --src <folder> --stills preview/      # quick graded stills
 ```
+
+## 8. v3 update: face makeup matched (5.2–9.6 s)
+`output/kurung_dior_ad_v3.mp4` = v2 + face match. The lakeside shots (5.20–7.13 s), the lake panel of the
+triptych (8.10–9.57 s) and the porch shot (7.13–8.10 s) had a darker, greyer face (tree shade / porch) and pale
+or nude lips, unlike the curtain clips. Their faces are now matched to the curtain look (reference = shot 3):
+- skin tone & brightness transferred inside the face only (hijab, kurung and background untouched),
+  with a soft "frontal fill" that lifts the tree-shade shadows while keeping eyes, brows and skin texture;
+- lips tinted to the same soft coral-rose as the curtain shots, limited to the mouth (no bleed on turned faces).
+
+If editing by hand: on those clips use Masks → Select People → Facial Skin: Exposure **+0.35** (porch +0.45),
+Shadows **+20**, Temp **+4**, Tint **+3**, Texture −15; Lips mask: Saturation **+15**, Hue **−4**, Exposure +0.1.
