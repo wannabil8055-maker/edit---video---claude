@@ -16,6 +16,7 @@ Changes vs v1 (client feedback):
 import argparse, json, os, subprocess, tempfile
 import numpy as np
 import cv2
+import makeup_match as mm
 
 W, H, FPS = 1080, 1920, 30
 
@@ -57,6 +58,11 @@ DISSOLVE_F = 13            # 15.63 s -> 16.07 s (swell end -> outro's first beat
 LOGO_IN = 6.10             # needle already formed; globe & map skipped
 END_F = 630                # 21.00 s total
 FADE_OUT_F = 12            # final fade to black with the music
+
+# face "makeup match" -> same bright skin + coral-rose lips as the curtain clips (reference = shot 3)
+FACE_MATCH = {"LAKE": dict(skin_k=0.95, lip_k=1.0, lift=3.0),    # tree shade: darker, greyer, pale lips
+              "PORCH": dict(skin_k=0.90, lip_k=0.95, lift=1.0)}   # darker face, nude lips
+FACE_REF_SHOT = 3
 
 # maroon target (measured from the un-graded indoor clips)
 MAROON = dict(h=348.0, s=0.76, v=0.34)
@@ -225,7 +231,21 @@ def ease(t):
     return 0.5 - 0.5 * np.cos(np.pi * np.clip(t, 0, 1))
 
 # ---------------------------------------------------------------- shots
-def grade_seq(frames, rect_fn, ow, oh):
+FACE_REF = None
+def face_ref(srcdir):
+    """measure the reference face look on the graded curtain close-up (shot 3)."""
+    global FACE_REF
+    if FACE_REF is None:
+        s = next(x for x in SHOTS if x["n"] == FACE_REF_SHOT)
+        fr = read_frames(os.path.join(srcdir, SRC[s["src"]]), s["ss"], 15)
+        sh, sw = fr.shape[1:3]
+        seq, _ = grade_seq(fr, lambda t: crop_rect(sw, sh, W / H, s["z"], s["cx"], s["cy"]), W, H)
+        f = seq[-1]
+        FACE_REF = mm.measure(f, mm.detect_face(f))
+        print("face reference", {k: np.round(v, 1) for k, v in FACE_REF.items()}, flush=True)
+    return FACE_REF
+
+def grade_seq(frames, rect_fn, ow, oh, matcher=None):
     wb = mc = None; out = []
     n = len(frames)
     for i, fr in enumerate(frames):
@@ -235,7 +255,8 @@ def grade_seq(frames, rect_fn, ow, oh):
         f, sm = base_grade(img, wb)
         if mc is None:
             mc = measure_maroon(f, sm)
-        out.append(finish(f, sm, mc))
+        g = finish(f, sm, mc)
+        out.append(matcher(g) if matcher is not None else g)
     return out, mc
 
 def render_shot(s, srcdir):
@@ -245,8 +266,10 @@ def render_shot(s, srcdir):
             hgt = ph if k < 2 else H - 2 * ph
             fr = read_frames(os.path.join(srcdir, SRC[p["src"]]), p["ss"], s["f"])
             sh, sw = fr.shape[1:3]
+            fm = (mm.FaceMatcher(face_ref(srcdir), min_size=36, **FACE_MATCH[p["src"]])
+                  if p["src"] in FACE_MATCH else None)
             seq, mc = grade_seq(fr, lambda t, p=p, sw=sw, sh=sh, hgt=hgt:
-                                crop_rect(sw, sh, W / hgt, p["zw"] * (1 + 0.04 * ease(t)), p["cx"], p["cy"]), W, hgt)
+                                crop_rect(sw, sh, W / hgt, p["zw"] * (1 + 0.04 * ease(t)), p["cx"], p["cy"]), W, hgt, fm)
             panels.append(seq); mcs.append(mc)
         out = []
         for i in range(s["f"]):
@@ -256,7 +279,8 @@ def render_shot(s, srcdir):
         return out, mcs
     fr = read_frames(os.path.join(srcdir, SRC[s["src"]]), s["ss"], s["f"])
     sh, sw = fr.shape[1:3]
-    seq, mc = grade_seq(fr, lambda t: crop_rect(sw, sh, W / H, s["z"] + (s["z1"] - s["z"]) * ease(t), s["cx"], s["cy"]), W, H)
+    fm = mm.FaceMatcher(face_ref(srcdir), **FACE_MATCH[s["src"]]) if s["src"] in FACE_MATCH else None
+    seq, mc = grade_seq(fr, lambda t: crop_rect(sw, sh, W / H, s["z"] + (s["z1"] - s["z"]) * ease(t), s["cx"], s["cy"]), W, H, fm)
     return [vignette(f) for f in seq], mc
 
 def logo_frames(srcdir, nframes):
