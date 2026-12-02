@@ -277,15 +277,19 @@ def build_audio(srcdir, out_wav, total_s):
     """Dior track 0-18.49 s, then its soft outro bar (16.56-18.49) repeated on-beat, loudness-normalised, faded."""
     dior = os.path.join(srcdir, SRC["DIOR"])
     fade_st = total_s - FADE_OUT_F / FPS - 0.9
-    fc = ("[0:a]atrim=0:18.49,asetpts=PTS-STARTPTS[a];"
-          "[0:a]atrim=16.56:18.49,asetpts=PTS-STARTPTS[b];"
-          "[0:a]atrim=16.56:18.49,asetpts=PTS-STARTPTS[c];"
-          "[a][b]acrossfade=d=0.04:c1=tri:c2=tri[ab];"
-          "[ab][c]acrossfade=d=0.04:c1=tri:c2=tri[abc];"
+    x = 0.015   # micro-fades at the on-beat joins (no clicks)
+    fc = (f"[0:a]atrim=0:18.49,asetpts=PTS-STARTPTS,afade=t=out:st={18.49 - x}:d={x}[a];"
+          f"[1:a]atrim=16.56:18.49,asetpts=PTS-STARTPTS,afade=t=in:d={x},afade=t=out:st={1.93 - x}:d={x}[b];"
+          f"[2:a]atrim=16.56:18.49,asetpts=PTS-STARTPTS,afade=t=in:d={x}[c];"
+          "[a][b][c]concat=n=3:v=0:a=1[abc];"
           f"[abc]atrim=0:{total_s:.3f},afade=t=in:d=0.03,afade=t=out:st={fade_st:.3f}:d={total_s - fade_st:.3f},"
           "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[out]")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", dior, "-filter_complex", fc, "-map", "[out]",
-                    "-ac", "2", out_wav], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", dior, "-i", dior, "-i", dior, "-filter_complex", fc,
+                    "-map", "[out]", "-ac", "2", out_wav], check=True)
+
+def mux(v, wav, out):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", v, "-i", wav, "-map", "0:v", "-map", "1:a",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out], check=True)
 
 def to8(f):
     return (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
@@ -297,6 +301,7 @@ def main():
     ap.add_argument("--out", default="kurung_dior_ad_v2.mp4")
     ap.add_argument("--stills")
     ap.add_argument("--only", type=int, nargs="*")
+    ap.add_argument("--remux", help="existing silent video: only rebuild audio and mux")
     a = ap.parse_args()
 
     if a.stills:
@@ -312,6 +317,9 @@ def main():
 
     tmp = tempfile.mkdtemp()
     vtmp = os.path.join(tmp, "v.mp4"); atmp = os.path.join(tmp, "a.wav")
+    if a.remux:
+        build_audio(a.src, atmp, END_F / FPS)
+        mux(a.remux, atmp, a.out); print("done", a.out); return
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                             "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-tune", "film",
@@ -347,8 +355,7 @@ def main():
     enc.stdin.close(); enc.wait()
 
     build_audio(a.src, atmp, END_F / FPS)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", vtmp, "-i", atmp, "-map", "0:v", "-map", "1:a",
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", a.out], check=True)
+    mux(vtmp, atmp, a.out)
     print("done", a.out, flush=True)
 
 if __name__ == "__main__":
