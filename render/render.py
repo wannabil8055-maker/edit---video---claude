@@ -44,7 +44,7 @@ SHOTS = [
     dict(n=9,  src="GLASS", ss=24.00, d=1.50, z=1.00, z1=1.05, cx=0.50, cy=0.63, note="graceful turn, sleeve"),
     dict(n=10, src="PORCH", ss=18.50, d=1.20, z=1.05, z1=1.12, cx=0.50, cy=0.64, note="hands on beading, eye contact"),
     dict(n=11, tri=[
-        dict(src="BEAD", ss=7.40, cx=0.50, cy=0.60, zw=1.00),   # beading band
+        dict(src="BEAD", ss=6.60, cx=0.50, cy=0.60, zw=1.00),   # beading band
         dict(src="PEEK", ss=4.60, cx=0.42, cy=0.47, zw=1.00),   # smile band
         dict(src="LAKE", ss=2.40, cx=0.50, cy=0.46, zw=1.25),   # glance band
     ], d=1.50, note="Dior triptych collage"),

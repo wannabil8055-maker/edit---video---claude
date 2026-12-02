@@ -42,7 +42,7 @@ Sleeves flaring in the wind (lake, porch) were **kept**: the shawl stays down an
 | 8 | 7.90–9.00 | `46112001` | 4.60 → 5.70 | 1.00→1.10 | (detail) | **Beading + sleeve flare** |
 | 9 | 9.00–10.50 | `64ef2cd4` glass | 24.00 → 25.50 | 1.00→1.05 | calm, eyes down | Graceful turn |
 | 10 | 10.50–11.70 | `10d20aa0` porch | 18.50 → 19.70 | 1.05→1.12 | eye contact | Hands on beading |
-| 11 | 11.70–13.20 | **Triptych** | `46112001` 7.4 / `38a5aa61` 4.6 / `c2498167` 2.4 | — | detail / smile / glance | **Dior 3-panel collage** |
+| 11 | 11.70–13.20 | **Triptych** | `46112001` 6.6 / `38a5aa61` 4.6 / `c2498167` 2.4 | — | detail / smile / glance | **Dior 3-panel collage** |
 | 12 | 13.20–14.60 | `64ef2cd4` | 47.50 → 48.90 | 1.00→1.05 | **joyful smile** | Arms open, movement |
 | 13 | 14.60–15.60 | `64ef2cd4` | 49.40 → 50.40 | 1.25→1.30 | **laughing glance** | Candid |
 | 14 | 15.60–16.80 | `0a72a168` | 16.00 → 17.20 | 1.25→1.35 | soft | **Hands framing beading** (heart shape) |
