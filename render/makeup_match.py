@@ -11,23 +11,42 @@ Statistics for a shot are measured once (first good detection) and kept constant
 import cv2
 import numpy as np
 
-_CASCADE = None
+_CASCADES = {}
 
 
-def _cascade():
-    global _CASCADE
-    if _CASCADE is None:
-        _CASCADE = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_alt2.xml")
-    return _CASCADE
+def _cascade(name):
+    if name not in _CASCADES:
+        _CASCADES[name] = cv2.CascadeClassifier(cv2.data.haarcascades + name)
+    return _CASCADES[name]
 
 
-def detect_face(bgr01, prev=None, min_size=40):
-    g = cv2.cvtColor((np.clip(bgr01, 0, 1) * 255).astype(np.uint8), cv2.COLOR_BGR2GRAY)
-    g = cv2.equalizeHist(g)
-    d = _cascade().detectMultiScale(g, 1.07, 4, minSize=(min_size, min_size))
-    if len(d) == 0:
+def _skin_fraction(bgr8, box):
+    x, y, w, h = [int(round(v)) for v in box]
+    x0, y0 = max(0, x + w // 5), max(0, y + h // 4)
+    roi = bgr8[y0:y + h - h // 6, x0:x + w - w // 5]
+    if roi.size == 0:
+        return 0.0
+    ycc = cv2.cvtColor(roi, cv2.COLOR_BGR2YCrCb)
+    cr, cb = ycc[..., 1].astype(np.int16), ycc[..., 2].astype(np.int16)
+    return float(((cr > 133) & (cr < 175) & (cb > 80) & (cb < 130)).mean())
+
+
+def detect_face(bgr01, prev=None, min_size=40, ymax=1.0):
+    """frontal (alt2) first, profile (both directions) as fallback; every candidate must be mostly skin."""
+    bgr8 = (np.clip(bgr01, 0, 1) * 255).astype(np.uint8)
+    g = cv2.equalizeHist(cv2.cvtColor(bgr8, cv2.COLOR_BGR2GRAY))
+    W_ = g.shape[1]
+    cands = [tuple(map(float, r)) for r in
+             _cascade("haarcascade_frontalface_alt2.xml").detectMultiScale(g, 1.07, 4, minSize=(min_size, min_size))]
+    if not any(_skin_fraction(bgr8, c) > 0.35 for c in cands):
+        pc = _cascade("haarcascade_profileface.xml")
+        cands += [tuple(map(float, r)) for r in pc.detectMultiScale(g, 1.07, 4, minSize=(min_size, min_size))]
+        cands += [(W_ - r[0] - r[2], r[1], r[2], r[3]) for r in
+                  map(lambda r: tuple(map(float, r)), pc.detectMultiScale(cv2.flip(g, 1), 1.07, 4, minSize=(min_size, min_size)))]
+    H_ = g.shape[0]
+    d = [c for c in cands if _skin_fraction(bgr8, c) > 0.35 and (c[1] + c[3] / 2) < ymax * H_]
+    if not d:
         return None
-    d = [tuple(map(float, x)) for x in d]
     if prev is None:
         return max(d, key=lambda r: r[2])
     pcx, pcy = prev[0] + prev[2] / 2, prev[1] + prev[3] / 2
@@ -100,6 +119,8 @@ def measure(bgr01, box):
     sk, lp = _masks(lab, box, bgr01.shape[:2])
     m = sk > 0.6
     l = lp > 0.5
+    if m.sum() < 150:
+        return None
     st = dict(L=(lab[..., 0][m].mean(), lab[..., 0][m].std()),
               a=lab[..., 1][m].mean(), b=lab[..., 2][m].mean())
     if l.sum() > 8:
@@ -107,21 +128,22 @@ def measure(bgr01, box):
     return st
 
 
-def apply(bgr01, box, src, ref, skin_k=0.95, lip_k=0.85, lift=4.0):
+def apply(bgr01, box, src, ref, skin_k=0.95, lip_k=0.85, lift=4.0, flatten=0.35, soften=0.5):
     f = np.clip(bgr01, 0, 1).astype(np.float32)
     lab = cv2.cvtColor(f, cv2.COLOR_BGR2LAB)
     sk, lp = _masks(lab, box, f.shape[:2])
     # soften harsh tree-shadow texture like the curtain light (eyes/brows excluded by the mask)
     w = box[2]
     soft = cv2.bilateralFilter(f, 0, 0.06, max(2.0, w * 0.03))
-    f = f * (1 - 0.5 * sk[..., None]) + soft * (0.5 * sk[..., None])
+    f = f * (1 - soften * sk[..., None]) + soft * (soften * sk[..., None])
     lab = cv2.cvtColor(f, cv2.COLOR_BGR2LAB)
     L, A, B = lab[..., 0], lab[..., 1], lab[..., 2]
     # skin: brightness/contrast (fills shadows) + tone transfer to the reference
     # soft frontal fill: flatten large-scale shading (tree shade from above), keep fine detail
     base = cv2.GaussianBlur(L, (0, 0), max(2.0, w * 0.11))
     detail = L - base
-    Lt = (base - src["L"][0]) * 0.35 + ref["L"][0] + lift + detail * 0.85
+    # flatten=1.0 keeps the face's own light & shape (makeup-only); <1 also fills shadows
+    Lt = (base - src["L"][0]) * flatten + ref["L"][0] + lift + detail * (0.85 + 0.15 * flatten)
     At = A + (ref["a"] - src["a"])
     Bt = B + (ref["b"] - src["b"])
     k = sk * skin_k
@@ -141,14 +163,16 @@ def apply(bgr01, box, src, ref, skin_k=0.95, lip_k=0.85, lift=4.0):
 class FaceMatcher:
     """per-shot state: smoothed face box + constant source stats."""
 
-    def __init__(self, ref, min_size=40, skin_k=0.95, lip_k=0.85, lift=4.0):
+    def __init__(self, ref, min_size=40, skin_k=0.95, lip_k=0.85, lift=4.0, flatten=0.35, soften=0.5, ymax=1.0):
+        self.ymax = ymax
         self.ref, self.min_size, self.skin_k, self.lip_k, self.lift = ref, min_size, skin_k, lip_k, lift
+        self.flatten, self.soften = flatten, soften
         self.box = None
         self.src = None
         self.miss = 0
 
     def __call__(self, f):
-        d = detect_face(f, self.box, self.min_size)
+        d = detect_face(f, self.box, self.min_size, self.ymax)
         if d is not None:
             self.miss = 0
             self.box = d if self.box is None else tuple(0.6 * np.array(self.box) + 0.4 * np.array(d))
@@ -158,4 +182,7 @@ class FaceMatcher:
             return f
         if self.src is None:
             self.src = measure(f, self.box)
-        return apply(f, self.box, self.src, self.ref, self.skin_k, self.lip_k, self.lift)
+            if self.src is None:
+                return f
+        out = apply(f, self.box, self.src, self.ref, self.skin_k, self.lip_k, self.lift, self.flatten, self.soften)
+        return f if not np.isfinite(out).all() else out
