@@ -8,14 +8,12 @@ cd "$(dirname "$0")"
 B=build/om
 mkdir -p "$B" output
 CUTS=(0 11.25 22.5 33.75 45)
-pids=()
-for k in 0 1 2 3; do
-  python3 src/om_render.py "$B/c$k.mp4" --start "${CUTS[$k]}" --end "${CUTS[$((k+1))]}" > "$B/c$k.log" 2>&1 &
-  pids+=($!)
-done
-for p in "${pids[@]}"; do wait "$p"; done
+r() { python3 src/om_render.py "$B/$1.mp4" --start "$2" --end "$3" ${4:-} > "$B/$1.log" 2>&1; }
+# two at a time: each worker holds ~3 GB of decoded 800x1920 frames
+r c0 0 11.25 & r c1 11.25 22.5 & wait
+r c2 22.5 33.75 & r c3 33.75 45 & wait
 # offer-text version of the last chunk (logo card only)
-python3 src/om_render.py "$B/c3_offer.mp4" --start 33.75 --end 45 --text > "$B/c3_offer.log" 2>&1
+r c3_offer 33.75 45 --text
 
 printf "file 'c0.mp4'\nfile 'c1.mp4'\nfile 'c2.mp4'\nfile 'c3.mp4'\n" > "$B/list.txt"
 printf "file 'c0.mp4'\nfile 'c1.mp4'\nfile 'c2.mp4'\nfile 'c3_offer.mp4'\n" > "$B/list_offer.txt"
