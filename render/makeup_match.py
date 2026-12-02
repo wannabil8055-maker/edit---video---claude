@@ -63,6 +63,15 @@ def _lip_mask(L, A, a_skin, oval, x, y, w, h):
     if n > 1:
         big = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
         m = m * (lab_ == big)
+    # limit to the mouth's real width: centre on the redness-weighted column, +-0.17 face widths
+    cols = m.sum(axis=0)
+    if cols.sum() > 0:
+        strong = cols >= 0.5 * cols.max()
+        cxm = float((np.arange(len(cols)) * cols * strong).sum() / max((cols * strong).sum(), 1e-6))
+        half = w * 0.17
+        xs = np.arange(len(cols), dtype=np.float32)
+        taper = np.clip(1.0 - (np.abs(xs - cxm) - half * 0.7) / (half * 0.3), 0, 1)
+        m = m * taper[None, :]
     out[y0:y1, x0:x1] = m
     return out
 
