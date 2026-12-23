@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wau Bulan — pratonton</title>
+<title>Siri Wau Bulan — pratonton</title>
 <style>
   @font-face { font-family: Tajuk; src: url(fonts/tajuk.woff2) format('woff2'); }
   @font-face { font-family: Jawi; src: url(fonts/jawi.woff2) format('woff2'); }
@@ -17,12 +17,13 @@
 <script src="src/util.js"></script>
 <script src="src/art.js"></script>
 <script src="src/film.js"></script>
+<script src="src/ep2.js"></script>
 <script>
   const ctx = document.getElementById('c').getContext('2d');
   window.ready = Promise.all([document.fonts.load('80px Tajuk', 'WAU'), document.fonts.load('80px Jawi', 'واو')]).then(() => { build(); renderFrame(ctx, 0); });
   // klik untuk main / jeda; #t=12 untuk lompat ke saat 12
   let on = false, t0 = 0, at0 = +(location.hash.match(/t=([\d.]+)/) || [0, 1.5])[1];
-  const audio = new Audio('audio/wau-bulan.wav');
+  const audio = new Audio(`audio/ep${EP}.wav`);
   const loop = () => { if (!on) return; const t = audio.readyState > 1 && !audio.paused ? audio.currentTime : at0 + (performance.now() - t0) / 1000; renderFrame(ctx, t % DUR); requestAnimationFrame(loop); };
   document.getElementById('c').onclick = () => { on = !on; if (on) { t0 = performance.now(); audio.currentTime = at0; audio.play().catch(() => {}); loop(); } else { at0 = audio.currentTime || at0 + (performance.now() - t0) / 1000; audio.pause(); } };
 </script>

@@ -1,5 +1,5 @@
-// WAU BULAN — 17 bar, 96 BPM (1 bar = 2.5s). Setiap potongan babak jatuh tepat pada ketukan muzik.
-const DUR = 42.5, FPS = 30, BEAT = .625;
+// EPISOD 1 — TALI PUTUS. 19 bar, 96 BPM (1 bar = 2.5s). Setiap potongan babak jatuh tepat pada ketukan muzik.
+const EP = +(new URLSearchParams(location.search).get('ep') || 1), DUR = EP === 2 ? 50 : 47.5, BEAT = .625;
 const SKY = {
   gold: ['#fff6d2', '#ffe9a6', '#ffd37f', '#fbb765', '#f19a63', '#dd8a78', '#b48b90', '#7f939c', '#4a8894', '#2b7585', '#1c6277'],
   dusk: ['#ffe0a0', '#ffc07a', '#fb9764', '#ea6f66', '#cf5175', '#a63f7e', '#7a377f', '#553378', '#3b2d6b', '#2a285c'],
@@ -67,7 +67,7 @@ function sc1(c, T) {
   c.save(); c.translate(0, oy); grass(c, 3, 90, -40, W + 40, 1930, 130, 300, T, .42, ['#2f5a38', '#416f3c', '#57823f', '#c9b45a']); c.restore();
 }
 function title(c, T, oy) {
-  if (T > 4.6) return; const rows = [['WAU', 560, 292], ['BULAN', 812, 292]]; let n = 0;
+  if (T > 4.75) return; const rows = [['WAU', 560, 292], ['BULAN', 812, 292]]; let n = 0;
   c.save(); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
   for (const [w, y, s] of rows) {
     c.font = `${s}px Tajuk`; const tw = c.measureText(w).width; let x = (W - tw) / 2;
@@ -182,7 +182,7 @@ function sc5(c, T) {
   const b2 = u < 4.15 ? lerp(-2900, -560, easeIn(inv(3.0, 4.15, u), 1.6)) : lerp(-560, 1370, easeOut(inv(4.15, 6.6, u), 2.6)), sea = b2 + tr * 900;
   const drawBank = () => { if (u > 3.0 && sea < H) { c.save(); if (tr > 0) c.globalAlpha = 1 - ss(.55, 1, tr); c.drawImage(A.bank2, -160 + 24 * Math.sin(T * .22), sea); c.restore(); if (L > 0 && tr < 1) { c.globalAlpha = (1 - tr) * .8 * L; glow(c, mc[0], sea + 260, 620, '#9cc4ee', .32); c.globalAlpha = 1; } } };
   // wau
-  const ent = easeOut(inv(0.05, 1.7, u), 3), calm = ss(4, 7, u), idle = 1 - L * .8;
+  const ent = easeOut(inv(-.28, 1.5, u), 3), calm = ss(4, 7, u), idle = 1 - L * .8;
   const w = { x: u < 8 ? lerp(540 + 150 * Math.sin(u * 1.35 - .5) * (1 - calm), 540 + 18 * Math.sin(u * 1.1), calm) : lerp(540 + 18 * Math.sin(u * 1.1) * idle, M.x, ss(8, 9.5, u)), y: lerp(2350, 850, ent) + 40 * Math.sin(u * 1.9) * (1 - calm) + 14 * Math.sin(u * 1.4) * (1 - ss(7.5, 9.5, u)) * calm + (M.y - 850), s: M.s, rot: -TAU * 1.0 * (1 - easeOut(inv(0, 2.6, u), 2.2)) + .2 * Math.sin(u * 1.9) * (1 - calm) + sway * .15, yaw: 1 - .1 * (1 - calm) * (.5 + .5 * Math.sin(u * 2.6)), pitch: 1 - .14 * (1 - calm) * (.5 + .5 * Math.sin(u * 3.1)), t: T, flex: lerp(1.1, 0, ss(4, 8, u)), flut: lerp(2.2, 0, ss(3, 8, u)), tl: lerp(1.45, 1, calm) * (1 - .6 * ss(.0, .5, dis)), tint: mixc('#c86a92', '#6f92d6', night), tintA: lerp(.3, .42, night) * (1 - L * .4) };
   w.wind = Math.PI / 2 - w.rot; w.kite = 1; w.moon = 1; w.lit = L; w.dis = dis;
   if (u < 11.2) { const a = 1 - ss(7.6, 9, u); if (a > 0) { const s1 = wauPt(w, 0, 20), p = []; for (let i = 0; i <= 40; i++) { const k = i / 40, am = 70 * k * (1 - calm * .5); p.push([s1[0] + am * Math.sin(k * 7 - u * 5) + 40 * k * Math.sin(u), s1[1] + k * 820]); } c.globalAlpha = a; taper(c, p, k => 3.2 - k * 2, '#fff0d8'); c.globalAlpha = 1; } }
@@ -207,25 +207,50 @@ function sc7(c, T, u, tr, M, mc, w, sway) {
   for (const [mx, my, hw] of WAU.rows) { const Y = ry - (my - 250) * s, d = Math.max(0, (Y - ry + 180 * s) / 300), o = 15 * n1(my * .05 + T * 1.5, 3) * (.5 + d), q = hw * s * (1.02 + .2 * n1(my * .11 - T * 1.9, 5)); c.globalAlpha = tr * (.95 - d * .35); ell(c, M.x + mx * s + o, Y, q + 7, 7.2 * s, my > 360 ? '#ffe9b0' : '#fff6da'); } c.globalAlpha = 1; shimmer(c, mc[0], yH + 6, yH + 330, 60, T, '#cfe6ff', .4 * tr, 11); c.restore();
   c.save(); c.translate(0, oy); const hx = 640, hy = 1392; c.fillStyle = '#122a4a'; c.beginPath(); c.moveTo(hx - 90, hy + 24); for (let x = hx - 90; x <= W + 40; x += 20) c.lineTo(x, hy - 6 + 8 * n1(x * .02, 4) + Math.pow(Math.max(0, hx + 60 - x) / 150, 2) * 26); c.lineTo(W + 40, hy + 30); c.fill(); palm(c, 690, hy, 330, -.1, T, PALM.night, 12, .5); palm(c, 1010, hy, 430, .04, T, PALM.night, 3, .5); c.drawImage(A.houseN, hx + 78, hy - 210, 520 * .56, 420 * .56); glow(c, hx + 210, hy - 86, 190, '#ffb65a', .34); palm(c, 1062, hy + 6, 300, .1, T, PALM.night, 7, .5); c.save(); c.clip(A.f7.water); shimmer(c, hx + 210, hy + 40, 1660, 40, T, '#ffb65a', .28, 12); c.restore(); c.restore();
   // budak
-  const up = easeIO(inv(14.6, 15.5, u), 2.2), joy = easeIO(inv(16.3, 17.0, u), 2.2), S = 1.5, x = 300, br = 1.2 * Math.sin(T * 2.4), sag = 1 - up;
+  const bump = q => q < 0 ? 0 : (1 - Math.exp(-q * 30)) * Math.exp(-q * 5.5), yank = 60 * bump(u - 21.25) + 110 * bump(u - 21.875), fly = u >= 22.5, lift = easeIn(inv(22.5, 24.9, u), 2.1), top = wauPt(w, 0, 418);
+  const up = easeIO(inv(14.6, 15.5, u), 2.2), joy = easeIO(inv(16.3, 17.0, u), 2.2), S = 1.5, x = 300, br = 1.2 * Math.sin(T * 2.4), sag = 1 - up, scared = u > 21.25;
   const sp = [lerp(lerp(14, 40, up), 62, joy) + sway * 9, lerp(lerp(-84, -98, up), -150, joy) + br - Math.abs(sway) * 4, -.15 - joy * .35 + sway * .12];
   const pose = { t: T, hip: [sway * 4, -92 + br * .4], lean: lerp(.13, -.04, up) - joy * .05 + sway * .07, footN: [-13, 0], footF: [13, 0], spool: sp, handN: [sp[0] - 20, sp[1] + 4], handF: [sp[0] + 21, sp[1] + 1], head: lerp(.44, -.2, up) - joy * .08 + sway * .04, look: lerp(-.35, .9, up), wind: .25, eyes: up < .35 ? 'down' : up < .97 || u < 16.1 ? 'wide' : joy > .6 && u > 18.3 ? 'happy' : 'open', mouth: up < .35 ? 'sad' : u < 15.9 ? 'o' : joy > .4 ? 'laugh' : 'smile', brow: up < .35 ? -.9 : .7, blink: Math.max(0, 1 - Math.abs(u - 16.15) * 13) };
-  ell(c, x + 4, g + 2, 62, 9, 'rgba(4,12,32,.5)');
-  lit(c, a => { a.translate(x, g); a.scale(S, S); return drawKid(a, pose, kidPal(mixc('#7d90cc', '#ccd2f2', li))); }, { rim: '#fff0c4', dx: -5, dy: 5, ra: .2 + .75 * li });
+  if (scared) { pose.eyes = 'wide'; pose.mouth = 'o'; pose.head -= .1; pose.handN[1] -= yank * .3; pose.handF[1] -= yank * .3; pose.spool[1] -= yank * .3; pose.armN = pose.armF = 1 + yank * .006; }
+  ell(c, x + 4, g + 2, 62 * (1 - clamp(lift * 6)), 9, 'rgba(4,12,32,.5)');
+  let grip = [x + sp[0] * S, g - yank * .7 + (sp[1] - 11) * S];
+  if (fly) { const q = u - 22.5, e = easeOut(q * 5, 2); grip = [lerp(lerp(x + 60, 372, e), top[0], lift * .9), lerp(g - lerp(300, 505, e), top[1], lift * .9)]; hangAwe(c, grip[0] + 46 * Math.sin(q * 7) * (1 - lift), grip[1], S * (1 - .74 * lift), .5 * Math.sin(q * 7 + .5) * (1 - lift * .6), T, { sw: Math.sin(q * 7), amb: '#ccd2f2', pose: { eyes: 'wide' } }); grip[0] += 46 * Math.sin(q * 7) * (1 - lift); for (let i = 0; i < 18; i++) { const v = i / 18, a = clamp(q * 3) * (1 - v) * (1 - lift * .5); c.globalAlpha = a * .8; sparkle(c, grip[0] + (hash(i, 4) - .5) * 130 * (1 - lift * .5), grip[1] + 330 * (1 - .74 * lift) + v * 420 * (1 - lift), 20 * (1 - v), '#fff3c0'); } c.globalAlpha = 1; }
+  else lit(c, a => { a.translate(x, g - yank); a.scale(S, S); return drawKid(a, pose, kidPal(mixc('#7d90cc', '#ccd2f2', li))); }, { rim: '#fff0c4', dx: -5, dy: 5, ra: .2 + .75 * li });
   // tali cahaya: budak itu masih bermain wau
-  const k = easeIO(inv(16.6, 17.5, u), 2); if (k > 0) { const a = [x + sp[0] * S, g + (sp[1] - 11) * S], b = wauPt(w, 0, 418), n = 60, P = i => { const v = i / n; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v) + (54 - sway * 40) * 4 * v * (1 - v) * .5]; }; const pts = []; for (let i = 0; i <= n * k; i++) pts.push(P(i)); if (pts.length > 2) { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = .22; taper(c, pts, () => 13, '#bcdcff'); c.globalAlpha = 1; taper(c, pts, () => 3.4, '#fff6d8'); c.restore(); const e = pts[pts.length - 1]; if (k < 1) { glow(c, ...e, 90, '#fff2c8', .9); sparkle(c, ...e, 34, '#ffffff'); } else for (let j = 0; j < 3; j++) { const q = P(((T * .32 + j / 3) % 1) * n); glow(c, ...q, 32, '#fff2c8', .8); } } }
+  const k = easeIO(inv(16.6, 17.5, u), 2); if (k > 0) { const a = grip, b = top, n = 60, P = i => { const v = i / n; return [lerp(a[0], b[0], v), lerp(a[1], b[1], v) + (54 - sway * 40) * (scared ? .1 : 1) * 4 * v * (1 - v) * .5]; }; const pts = []; for (let i = 0; i <= n * k; i++) pts.push(P(i)); if (pts.length > 2) { c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = .22; taper(c, pts, () => 13, '#bcdcff'); c.globalAlpha = 1; taper(c, pts, () => 3.4, '#fff6d8'); c.restore(); const e = pts[pts.length - 1]; if (k < 1) { glow(c, ...e, 90, '#fff2c8', .9); sparkle(c, ...e, 34, '#ffffff'); } else for (let j = 0; j < 3; j++) { const q = P(((T * .32 + j / 3) % 1) * n); glow(c, ...q, 32, '#fff2c8', .8); } } }
   grass(c, 71, 26, 60, 540, g + 6, 24, 58, T, .16, ['#16375a', '#1e4766', '#2b5c74']);
   for (let i = 0; i < 34; i++) { const fx = hash(i, 11) * W + 46 * Math.sin(T * .5 + i * 2.1), fy = 1330 + hash(i, 12) * 520 + 34 * Math.sin(T * .7 + i * 1.3) + oy, b = Math.pow(Math.max(0, Math.sin(T * (1 + hash(i, 13)) + i * 2.7)), 2) * ss(13.4, 15, u); if (b > .02) { glow(c, fx, fy, 30, '#ffe07a', .8 * b); dot(c, fx, fy, 3.2 * b + .6, '#fff6c0'); } }
   grass(c, 73, 54, -40, W + 40, 1960 + oy, 90, 230, T, .18, ['#0a1a36', '#0e2342', '#14304f', '#234a68']);
   c.restore();
-  const t1 = u - 18.125; if (t1 > 0) { c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const words = ['Bulan', 'itu,', 'wau', 'saya.']; c.font = '98px Tajuk'; const sw = c.measureText(' ').width, tw = words.reduce((a, v) => a + c.measureText(v).width, 0) + sw * 3; let X = (W - tw) / 2; words.forEach((v, i) => { const e = spring(t1 - i * .3125, .8, 5), a = clamp((t1 - i * .3125) * 4); c.globalAlpha = a; c.fillStyle = 'rgba(6,16,40,.55)'; c.fillText(v, X + 3, 248 + 5 + (1 - e) * 46); c.fillStyle = i > 1 ? '#ffd98a' : '#fff4da'; c.fillText(v, X, 248 + (1 - e) * 46); X += c.measureText(v).width + sw; }); c.restore(); }
+  const t1 = u - 18.125; if (t1 > 0 && u < 21.25) { c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; const words = ['Bulan', 'tu,', 'wau', 'ambo.']; c.font = '98px Tajuk'; const sw = c.measureText(' ').width, tw = words.reduce((a, v) => a + c.measureText(v).width, 0) + sw * 3; let X = (W - tw) / 2; words.forEach((v, i) => { const e = spring(t1 - i * .3125, .8, 5), a = clamp((t1 - i * .3125) * 4); c.globalAlpha = a; c.fillStyle = 'rgba(6,16,40,.55)'; c.fillText(v, X + 3, 248 + 5 + (1 - e) * 46); c.fillStyle = i > 1 ? '#ffd98a' : '#fff4da'; c.fillText(v, X, 248 + (1 - e) * 46); X += c.measureText(v).width + sw; }); c.restore(); }
 }
 
+// ---------------- susunan episod 1 ----------------
+function film1(c, F) { if (F < 5) sc1(c, F); else if (F < 10) sc2(c, F); else if (F < 13.75) sc3(c, F); else if (F < 20) sc4(c, F); else sc5(c, F); if (F > 19.55 && F < 20) c.drawImage(A.bank1, -160, lerp(-2300, -190, easeIn(inv(19.55, 20, F), 1.2))); }
+const TEASE = [17.52, 20.75, 28.75, 42.62]; // cangkuk 2.5 saat pertama: empat potongan, satu setiap beat
+function frame1(c, T) {
+  if (T < 2.5) {
+    const k = Math.floor(T / BEAT), q = T - k * BEAT, z = [1.25, 1.12, 1.1, 1.5][k] + q * .22; c.save(); c.translate(540, 960); c.scale(z, z); c.translate(-[470, 540, 540, 420][k], -[1080, 900, 960, 1330][k]); film1(c, TEASE[k] + q * 1.25); c.restore();
+    c.fillStyle = 'rgba(16,8,36,.16)'; c.fillRect(0, 0, W, H); if (k < 2) { bigWord(c, 'TALI WAU DIA', 540, 300, 170, T + .25, { rot: -.04 }); bigWord(c, 'PUTUS!', 540, 510, 290, T - .3125, { rot: -.04, col: '#ffd061' }); } else { bigWord(c, 'JADI', 540, 280, 170, T - 1.25, { rot: .03 }); bigWord(c, 'BULAN?!', 540, 480, 270, T - 1.5625, { rot: .03, col: '#ffd061' }); }
+    if (k) flash(c, .75 * (1 - q * 9)); return;
+  }
+  const beat = (T >= 5 && T < 13.75) || (T >= 20 && T < 25) || (T >= 35 && T < 42.5), cu = T >= 31.25 && T < 33.75, z = (1 + (beat ? .02 * punch(T) : 0)) * (cu ? 1.82 + .09 * (T - 31.25) : T >= 35 && T < 38.75 ? 1 + .1 * easeIO(inv(35, 38.75, T), 2) : T >= 20 && T < 21 ? 1 + .22 * (1 - easeOut(T - 20, 3)) : 1); c.save(); if (cu) { c.translate(540, 1180); c.scale(z, z); c.translate(-335, -1500); } else { c.translate(540, 960); c.scale(z, z); c.translate(-540, -960); }
+  if (T < 5) film1(c, .15 + (T - 2.5) * 1.94); else film1(c, T < 23.75 ? T : T < 27.5 ? 23.75 + (T - 23.75) + 2.5 * easeIO(inv(23.75, 27.5, T), 1.6) : T + 2.5); c.restore();
+  if (T < 5) { const t = T - 3.1, q = spring(t, 1.6, 8) * (1 - ss(4.55, 4.75, T)); if (t > 0 && q > 0) { c.save(); c.translate(540, 1130 - 830 * 1.12 * easeIO(inv(1.9, 4.9, .15 + (T - 2.5) * 1.94), 2.6)); c.scale(q, q); c.rotate(-.03); c.fillStyle = '#b3222c'; c.beginPath(); c.roundRect(-395, -58, 790, 116, 58); c.fill(); c.font = '68px Tajuk'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe9b0'; c.fillText('Episod 1: Tali Putus', 0, 4); c.restore(); } flash(c, .9 * (1 - (T - 2.5) * 6)); }
+  if (T >= 5 && T < 10) bigWord(c, 'LARI, AWE!', 540, 300, 190, T - 5, { rot: -.04, col: '#ffd061', out: 1.2 });
+  if (T >= 17.5 && T < 19) bigWord(c, 'ALAMAK!', 540, 330, 260, T - 17.55, { rot: -.05, out: 1.2 });
+  if (T >= 20 && T < 20.2) flash(c, .7 * (1 - (T - 20) * 5));
+  if (T >= 20.3 && T < 22.6) bigWord(c, 'TERUS NAIK!', 540, 1690, 215, T - 20.3125, { rot: -.04, col: '#ffd061', out: 1.6 });
+  if (cu) { bubble(c, T, 31.32, 32.5, 610, 470, ['Wau ambo...', 'hile doh.'], [520, 700], { size: 76 }); bubble(c, T, 32.56, 33.75, 610, 520, ['Eh?'], [530, 720], { size: 104 }); }
+  if (T >= 35 && T < 35.2) flash(c, .6 * (1 - (T - 35) * 5));
+  if (T >= 38.75 && T < 40) { bigWord(c, 'EH?', 300, 1180, 200, T - 38.75, { rot: -.08, out: .55 }); bigWord(c, 'EH EH EH?!', 540, 1130, 200, T - 39.375, { rot: .05, col: '#ffd061', out: .62 }); }
+  if (T >= 40) bigWord(c, 'WAAAAA!', 540, 1740, 270, T - 40.05, { rot: -.06 + .02 * Math.sin(T * 34), col: '#ffd061', out: 1.5 });
+  if (T >= 42.5) { const t = T - 42.5; flash(c, .85 * (1 - t * 5)); c.fillStyle = `rgba(10,14,40,${.42 * ss(.1, .6, t)})`; c.fillRect(0, 0, W, H); bigWord(c, 'BERSAMBUNG...', 540, 1150, 200, t - .625, { rot: -.03 }); const q = spring(t - 1.25, 1.6, 8); if (t > 1.25) { c.save(); c.translate(540, 1340); c.scale(q, q); c.fillStyle = '#ffd061'; c.beginPath(); c.roundRect(-380, -62, 760, 124, 62); c.fill(); c.font = '76px Tajuk'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#5a1030'; c.fillText('Episod 2: Pungguk', 0, 5); c.restore(); }
+    if (t > 2.5) lit(c, a => { a.translate(850, lerp(2300, 1960, spring(t - 2.5, 1.2, 6))); a.scale(2.1, 2.1); drawPungguk(a, { t: T, look: [-.7, -.3], lid: Math.max(0, 1 - Math.abs(t - 3.6) * 9), wl: t > 3.1 ? 1.9 + .4 * Math.sin(T * 13) : .1, happy: false, tilt: -.08 }, '#dfe4f8'); }, { rim: '#fff0c4', dx: 4, dy: 7, ra: .8 }); }
+}
 function renderFrame(c, T) {
   T = clamp(T, 0, DUR - 1e-4); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingQuality = 'high';
-  if (T < 5) sc1(c, T); else if (T < 10) sc2(c, T); else if (T < 13.75) sc3(c, T); else if (T < 20) sc4(c, T); else sc5(c, T);
-  if (T > 19.55 && T < 20) c.drawImage(A.bank1, -160, lerp(-2300, -190, easeIn(inv(19.55, 20, T), 1.2)));
-  const g = c.createRadialGradient(W / 2, H * .5, H * .36, W / 2, H * .5, H * .72); g.addColorStop(0, 'rgba(12,6,30,0)'); g.addColorStop(1, 'rgba(12,6,30,.34)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  grain(c, T, .07);
-  const f = ss(41.6, 42.4, T); if (f > 0) { c.fillStyle = `rgba(9,20,46,${f})`; c.fillRect(0, 0, W, H); }
+  (EP === 2 ? frame2 : frame1)(c, T); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+  const g = c.createRadialGradient(W / 2, H * .5, H * .36, W / 2, H * .5, H * .72); g.addColorStop(0, 'rgba(12,6,30,0)'); g.addColorStop(1, 'rgba(12,6,30,.30)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  grain(c, T, .06); if (EP === 1) flash(c, ss(46.9, 47.45, T), '#09142e');
 }
